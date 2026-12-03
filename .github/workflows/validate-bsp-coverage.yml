@@ -9,6 +9,9 @@ on:
       - tools/validate-bsp-coverage.py
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   validate-bsp-coverage:
     runs-on: ubuntu-latest
