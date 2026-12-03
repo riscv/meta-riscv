@@ -90,13 +90,12 @@ repo rebase
 
 ```bash
 git clone https://github.com/riscv/meta-riscv.git -b master
-cd meta-riscv
 ```
 
 - For basic `qemuriscv64` build run:
 
 ```bash
-kas build kas/base-riscv.yml
+kas build meta-riscv/kas/base-riscv.yml
 ```
 
 **base-riscv.yml** will build `core-image-minimal`, you can then boot it with:
