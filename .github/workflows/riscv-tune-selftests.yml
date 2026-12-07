@@ -1,0 +1,107 @@
+name: RISC-V tune selftests
+
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'conf/machine/include/riscv/**'
+      - 'conf/machine/include/k1.inc'
+      - 'conf/machine/include/k3-common.inc'
+      - 'lib/oeqa/selftest/**'
+      - '.github/workflows/riscv-tune-selftests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  riscv-tune-selftests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Install Yocto dependencies
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential chrpath cpio debianutils diffstat file gawk gcc git \
+            iputils-ping libacl1 locales lz4 python3 python3-git python3-jinja2 \
+            python3-pexpect python3-pip python3-subunit python3-websockets socat texinfo unzip wget \
+            xz-utils zstd
+          sudo locale-gen en_US.UTF-8
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install bitbake-setup
+        run: uv tool install bitbake-setup
+
+      - name: Check out meta-riscv
+        uses: actions/checkout@v4
+        with:
+          path: meta-riscv
+          fetch-depth: 1
+
+      - name: Set up build with bitbake-setup
+        id: setup
+        env:
+          LANG: en_US.UTF-8
+        run: |
+          # oe-selftest commits its build-st directory to git
+          git config --global user.name "meta-riscv CI"
+          git config --global user.email "ci@invalid"
+          bitbake-setup init --non-interactive --setup-dir-name ci \
+            -L meta-riscv "$GITHUB_WORKSPACE/meta-riscv" \
+            meta-riscv/bitbake-registry/meta-riscv-oe-nodistro-master.conf.json \
+            nodistro machine/bananapi-f3
+          source bitbake-builds/ci/build/init-build-env
+          bitbake-layers add-layer ../layers/openembedded-core/meta-selftest
+          cat >> conf/local.conf <<'EOF'
+          BB_HASHSERVE_UPSTREAM = "wss://hashserv.yoctoproject.org/ws"
+          SSTATE_MIRRORS ?= "file://.* http://cdn.jsdelivr.net/yocto/sstate/all/PATH;downloadfilename=PATH"
+          EOF
+
+      - name: Initialize build environment (qemuriscv64)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        env:
+          LANG: en_US.UTF-8
+        run: |
+          source bitbake-builds/ci/build/init-build-env
+          bitbake-config-build enable-fragment machine/qemuriscv64
+
+      - name: Run oe-core RISC-V oelib tune selftests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        env:
+          LANG: en_US.UTF-8
+        run: |
+          source bitbake-builds/ci/build/init-build-env
+          # a failed earlier run leaves build-st behind, which oe-selftest refuses to reuse
+          rm -rf ../build-st
+          oe-selftest -r oelib.tune
+
+      - name: Run oe-core RISC-V tune selftests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        env:
+          LANG: en_US.UTF-8
+        run: |
+          source bitbake-builds/ci/build/init-build-env
+          # a failed earlier run leaves build-st behind, which oe-selftest refuses to reuse
+          rm -rf ../build-st
+          oe-selftest -r riscvtunes
+
+      - name: Run SpacemiT K1 and K3 tune selftests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        env:
+          LANG: en_US.UTF-8
+        run: |
+          source bitbake-builds/ci/build/init-build-env
+          # a failed earlier run leaves build-st behind, which oe-selftest refuses to reuse
+          rm -rf ../build-st
+          oe-selftest -r spacemittune
