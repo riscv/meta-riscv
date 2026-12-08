@@ -24,3 +24,7 @@ LINUX_VERSION_EXTENSION = "-k3"
 PV = "${LINUX_VERSION}+git"
 
 COMPATIBLE_MACHINE = "k3"
+
+# k3_bianbu_defconfig enables RANDOMIZE_BASE (selects RELOCATABLE), so
+# arch/riscv links vmlinux with "-shared -z notext": TEXTREL is expected.
+INSANE_SKIP:kernel-vmlinux:append = " textrel"
