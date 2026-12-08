@@ -17,7 +17,7 @@ SRC_URI = " \
             file://0001-k3-env-don-t-clobber-fdt_addr_r-and-ramdisk_addr_r-o.patch \
             "
 
-SRCREV = "289dc2b7bd25bf9d88ce9e7e263e95234868ca14"
+SRCREV = "7373eca5113a25b1b301f03b11f10839d80116bb"
 
 # Skip "all": its u-boot.itb rule (board/spacemit/k3/config.mk) assumes an
 # in-tree build and fails out-of-tree. do_deploy builds u-boot.itb instead.
