@@ -12,7 +12,7 @@ SRC_URI = "\
         file://0001-gcc-plugins-Always-define-CONST_CAST_GIMPLE-and-CONS.patch \
 	"
 
-SRCREV = "7d17e358c660f1046eb1f27f26eea33955813afd"
+SRCREV = "010bb57f2d13304633364d4e99418d64ac502743"
 
 KCONFIG_MODE = "alldefconfig"
 KBUILD_DEFCONFIG = "k3_bianbu_defconfig"
