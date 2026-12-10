@@ -1,0 +1,9 @@
+# short-description: Create EFI disk image for Milk-V Pioneer (SG2042)
+# long-description: Creates a GPT disk image with a 512 MiB FAT32 EFI System
+# Partition (GRUB EFI, Linux Image, SG2042 DTB, and staged OpenSBI firmware)
+# and an ext4 rootfs.
+
+part /boot --source bootimg_efi --sourceparams="loader=grub-efi,dtb=sg2042-milkv-pioneer.dtb" --label boot --active --align 4096 --use-uuid --part-name="ESP" --part-type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B --fixed-size 512M
+part / --source rootfs --fstype=ext4 --label root --align 4096 --use-uuid
+
+bootloader --ptable gpt --timeout=5 --append="console=ttyS0,115200 earlycon acpi=off"
