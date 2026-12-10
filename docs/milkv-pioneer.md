@@ -6,7 +6,8 @@ SoC (T-Head C920 cores).
 
 This BSP targets the mainline Linux kernel (`linux-mainline`) and boots via
 onboard SPI flash EDK2 (UEFI) into GRUB EFI. It also builds and deploys
-OpenSBI M-mode firmware (`fw_dynamic.bin`).
+M-mode SBI firmware (`fw_dynamic.bin`) from either OpenSBI (default) or
+RustSBI.
 
 How to Build
 ============
@@ -41,12 +42,17 @@ How to Build - Using Kas
 $ kas build /path/to/meta-riscv/kas/milkv-pioneer.yml
 ```
 
-Deploying the SBI Firmware
-==========================
+Selecting and Deploying the SBI Firmware
+========================================
 
-The build produces OpenSBI (`fw_dynamic.bin`) in `DEPLOY_DIR_IMAGE` and stages
-a copy at `/riscv64/fw_dynamic.bin` on the 512 MiB FAT32 EFI System Partition
-(ESP).
+By default, the build produces OpenSBI (`fw_dynamic.bin`) in `DEPLOY_DIR_IMAGE`
+and stages a copy at `/riscv64/fw_dynamic.bin` on the 512 MiB FAT32 EFI System
+Partition (ESP). To build and stage RustSBI (`rustsbi-fw_dynamic.bin`) instead,
+set the following in `conf/local.conf`:
+
+```
+MILKV_PIONEER_SBI = "rustsbi"
+```
 
 Note that EDK2 already runs in S-mode on top of whatever M-mode SBI was loaded
 earlier by ZSBL; EDK2 and GRUB do not execute `/riscv64/fw_dynamic.bin` from
@@ -55,12 +61,12 @@ the ESP:
 * When booting via **onboard SPI flash EDK2** (for example with the `.wic`
   image flashed to NVMe or USB storage), the board runs the M-mode SBI stored
   in SPI flash. To run the Yocto-built SBI firmware instead, deploy
-  `fw_dynamic.bin` into your SPI flash firmware image or onto the ZSBL microSD
-  boot medium.
-* Upstream OpenSBI 1.9 matches the mainline SG2042 device tree bindings
-  (`compatible = "sophgo,sg2042"` with `thead,c900-aclint-*` timer and IPI
-  nodes). Replacing the M-mode SBI therefore requires a mainline-compatible
-  SG2042 firmware DTB rather than legacy vendor `sophgo,mango` /
+  `fw_dynamic.bin` (or `rustsbi-fw_dynamic.bin`) into your SPI flash firmware
+  image or onto the ZSBL microSD boot medium.
+* Both upstream OpenSBI 1.9 and RustSBI match the mainline SG2042 device tree
+  bindings (`compatible = "sophgo,sg2042"` with `thead,c900-aclint-*` timer
+  and IPI nodes). Replacing the M-mode SBI therefore requires a mainline-
+  compatible SG2042 firmware DTB rather than legacy vendor `sophgo,mango` /
   `thead,c900-clint-*` DTBs.
 * For microSD firmware boot, ZSBL checks the microSD FAT partition for
   `riscv64/conf.ini` first and falls back to SPI NOR if absent; refer to the
@@ -102,3 +108,4 @@ Resources
 =========
 
 * [Milk-V Pioneer Documentation](https://milkv.io/docs/pioneer/overview)
+* [RustSBI](https://github.com/rustsbi/rustsbi)
