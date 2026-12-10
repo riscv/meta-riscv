@@ -11,6 +11,9 @@ SRC_URI:append:dc-roma-fml13v01 = "\
 	file://0003-Makefile-don-t-grep-when-setting-CC_SUPPORT_ZICSR_ZI.patch \
 	"
 
+SRC_URI:append:milkv-pioneer = " \
+	file://0001-platform-generic-sophgo-Move-SG2042-timer-memregion-.patch \
+	"
 PACKAGE_ARCH:milkv-pioneer = "${MACHINE_ARCH}"
 
 DEPENDS:append:beaglev-fire = " hss-payload-generator-native"
