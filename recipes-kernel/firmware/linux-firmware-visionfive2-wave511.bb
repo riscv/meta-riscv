@@ -16,7 +16,7 @@ S = "${UNPACKDIR}/${BP}/wave511/firmware"
 CLEANBROKEN = "1"
 
 do_install () {
-    install -d 0644 ${D}${nonarch_base_libdir}/firmware/
+    install -d ${D}${nonarch_base_libdir}/firmware/
     install -m 0644 ${S}/chagall.bin ${D}${nonarch_base_libdir}/firmware/
     install -m 0644 ${UNPACKDIR}/wave511_dec_fw.bin ${D}${nonarch_base_libdir}/firmware/
 }
