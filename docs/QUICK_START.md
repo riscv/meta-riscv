@@ -26,7 +26,7 @@ be preemptively checked out on the host system. Alternatively, you could clone
 this repository and use the following to achieve the same result:
 
 ```bash
-../bitbake-setup init /path/to/meta-riscv/bitbake-regsitry/your-preferred.conf.json
+../bitbake-setup init /path/to/meta-riscv/bitbake-registry/your-preferred.conf.json
 ```
 
 ### Interactively
@@ -98,10 +98,10 @@ git clone https://github.com/riscv/meta-riscv.git -b master
 kas build meta-riscv/kas/base-riscv.yml
 ```
 
-**base-riscv.yml** will build `core-image-minimal`, you can then boot it with:
+**base-riscv.yml** will build `core-image-full-cmdline`, you can then boot it with:
 
 ```bash
-runqemu core-image-minimal nographic
+runqemu core-image-full-cmdline nographic
 ```
 
 **NOTE** `nographic` is needed for this image, because it has no graphical support for graphical Qemu run.
