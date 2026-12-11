@@ -14,7 +14,7 @@ S = "${UNPACKDIR}/${BP}/wave420l"
 CLEANBROKEN = "1"
 
 do_install () {
-    install -d 0644 ${D}${nonarch_base_libdir}/firmware/
+    install -d ${D}${nonarch_base_libdir}/firmware/
     install -m 0644 ${S}/firmware/monet.bin ${D}${nonarch_base_libdir}/firmware/
     install -m 0644 ${S}/code/cfg/encoder_defconfig.cfg ${D}${nonarch_base_libdir}/firmware/
 }
