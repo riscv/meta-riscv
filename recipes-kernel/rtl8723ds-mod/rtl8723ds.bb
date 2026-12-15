@@ -5,7 +5,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=1f6f1c0be32491a0c8d2915607a28f36"
 
 inherit module
 KCFLAGS = "-fno-asynchronous-unwind-tables -fno-unwind-tables"
-KCFLAGS[export] = "1"
+KCFLAGS[export] = True
 
 SRCREV = "52e593e8c889b68ba58bd51cbdbcad7fe71362e4"
 
