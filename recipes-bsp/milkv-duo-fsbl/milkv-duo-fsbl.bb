@@ -29,10 +29,10 @@ DDR_CFG:milkv-duos = "ddr3_1866_x16"
 
 # Bare-metal firmware: the Makefile sets up its own flags and calls ld
 # directly, so don't leak the target userspace flags into it.
-CFLAGS[unexport] = "1"
-CPPFLAGS[unexport] = "1"
-ASFLAGS[unexport] = "1"
-LDFLAGS[unexport] = "1"
+CFLAGS[unexport] = True
+CPPFLAGS[unexport] = True
+ASFLAGS[unexport] = True
+LDFLAGS[unexport] = True
 
 # bl2.elf has a RWX LOAD segment, which ld >= 2.39 warns about, and the
 # FSBL links with --fatal-warnings.
