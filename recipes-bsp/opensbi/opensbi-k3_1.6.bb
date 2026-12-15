@@ -29,11 +29,11 @@ EXTRA_OEMAKE += "PLATFORM_DEFCONFIG=${OPENSBI_DEFCONFIG}"
 EXTRA_OEMAKE += "CROSS_COMPILE=${TARGET_PREFIX}"
 
 # OpenSBI uses Makefile, not autotools - skip configure
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 # We don't need do_install either, since we're deploying specific files
 # ourselves
-do_install[noexec] = "1"
+do_install[noexec] = True
 
 do_deploy() {
 	install -d ${DEPLOYDIR}
