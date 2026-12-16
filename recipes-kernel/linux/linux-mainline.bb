@@ -8,9 +8,9 @@ FILESEXTRAPATHS:prepend:eswin-ebc77-mainline := "${THISDIR}/linux-eswin-ebc77-ma
 FILESEXTRAPATHS:prepend:milkv-duo-common := "${THISDIR}/linux-milkv-duo:"
 
 KERNEL_VERSION_SANITY_SKIP = "1"
-LINUX_VERSION                       ?= "7.3.7"
+LINUX_VERSION                       ?= "7.3.9"
 BRANCH                              ?= "linux-7.3.y"
-SRCREV                              ?= "c75c928bb4af01748aa107d9fb254e7ac79c49a9"
+SRCREV                              ?= "d88db0afbbce4f1e9d73fcd16ec4ed872b6a5bc5"
 
 # --- DEPENDS ---
 DEPENDS:append:k1                    = " u-boot-tools-native"
