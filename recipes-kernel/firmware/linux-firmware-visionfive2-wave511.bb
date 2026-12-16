@@ -13,7 +13,7 @@ SRC_URI[wave511_dec_fw.sha256sum] = "398eb201cf4d6c5050856de5660764a743b8879a69b
 
 S = "${UNPACKDIR}/${BP}/wave511/firmware"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 do_install () {
     install -d ${D}${nonarch_base_libdir}/firmware/

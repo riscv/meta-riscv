@@ -6,7 +6,7 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/Proprietary;md5=0557f9d92cf58f2
 require recipes-bsp/common/visionfive2-firmware.inc
 inherit allarch
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 do_install () {
     tar xz --no-same-owner -f ${S}/IMG_GPU/out/${IMG_GPU_POWERVR_VERSION}.tar.gz -C ${B}
