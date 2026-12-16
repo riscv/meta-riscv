@@ -18,7 +18,7 @@ Upstream-Status: Submitted [https://lore.kernel.org/all/20251113014656.2605447-1
  4 files changed, 50 insertions(+), 43 deletions(-)
 
 diff --git a/arch/riscv/include/asm/pgtable.h b/arch/riscv/include/asm/pgtable.h
-index bda7c021b429..11bbe17ac8f4 100644
+index 8b03b6106b59..b44ad05f321f 100644
 --- a/arch/riscv/include/asm/pgtable.h
 +++ b/arch/riscv/include/asm/pgtable.h
 @@ -1131,7 +1131,7 @@ static inline pud_t pudp_huge_get_and_clear(struct mm_struct *mm,
@@ -49,7 +49,7 @@ index bda7c021b429..11bbe17ac8f4 100644
  })
  #endif /* !__ASSEMBLER__ */
 diff --git a/arch/riscv/kvm/gstage.c b/arch/riscv/kvm/gstage.c
-index e5002cb9cbef..715f60b9098c 100644
+index 30acca91bdbe..c436509c2d28 100644
 --- a/arch/riscv/kvm/gstage.c
 +++ b/arch/riscv/kvm/gstage.c
 @@ -172,8 +172,8 @@ int kvm_riscv_gstage_set_pte(struct kvm_gstage *gstage,
@@ -79,7 +79,7 @@ index e5002cb9cbef..715f60b9098c 100644
  	}
  
 diff --git a/arch/riscv/mm/init.c b/arch/riscv/mm/init.c
-index fb37b0b67efe..15cc1a03f7dc 100644
+index 72e8ef4bee7b..93d91db06e8e 100644
 --- a/arch/riscv/mm/init.c
 +++ b/arch/riscv/mm/init.c
 @@ -440,8 +440,8 @@ static void __meminit create_pte_mapping(pte_t *ptep, uintptr_t va, phys_addr_t
@@ -193,13 +193,12 @@ index fb37b0b67efe..15cc1a03f7dc 100644
  		nextp = get_pgd_next_virt(next_phys);
  	}
  
-@@ -1487,14 +1491,14 @@ struct execmem_info __init *execmem_arch_setup(void)
- #ifdef CONFIG_MEMORY_HOTPLUG
+@@ -1495,13 +1499,13 @@ static void __meminit free_pgtable_page(struct page *page)
+ 
  static void __meminit free_pte_table(pte_t *pte_start, pmd_t *pmd)
  {
 -	struct page *page = pmd_page(*pmd);
 +	struct page *page = pmd_page(pmdp_get(pmd));
- 	struct ptdesc *ptdesc = page_ptdesc(page);
  	pte_t *pte;
  	int i;
  
@@ -210,13 +209,12 @@ index fb37b0b67efe..15cc1a03f7dc 100644
  			return;
  	}
  
-@@ -1508,14 +1512,14 @@ static void __meminit free_pte_table(pte_t *pte_start, pmd_t *pmd)
+@@ -1511,13 +1515,13 @@ static void __meminit free_pte_table(pte_t *pte_start, pmd_t *pmd)
  
- static void __meminit free_pmd_table(pmd_t *pmd_start, pud_t *pud, bool is_vmemmap)
+ static void __meminit free_pmd_table(pmd_t *pmd_start, pud_t *pud)
  {
 -	struct page *page = pud_page(*pud);
 +	struct page *page = pud_page(pudp_get(pud));
- 	struct ptdesc *ptdesc = page_ptdesc(page);
  	pmd_t *pmd;
  	int i;
  
@@ -227,7 +225,7 @@ index fb37b0b67efe..15cc1a03f7dc 100644
  			return;
  	}
  
-@@ -1530,13 +1534,13 @@ static void __meminit free_pmd_table(pmd_t *pmd_start, pud_t *pud, bool is_vmemm
+@@ -1527,13 +1531,13 @@ static void __meminit free_pmd_table(pmd_t *pmd_start, pud_t *pud)
  
  static void __meminit free_pud_table(pud_t *pud_start, p4d_t *p4d)
  {
@@ -243,7 +241,7 @@ index fb37b0b67efe..15cc1a03f7dc 100644
  			return;
  	}
  
-@@ -1581,7 +1585,7 @@ static void __meminit remove_pte_mapping(pte_t *pte_base, unsigned long addr, un
+@@ -1578,7 +1582,7 @@ static void __meminit remove_pte_mapping(pte_t *pte_base, unsigned long addr, un
  
  		ptep = pte_base + pte_index(addr);
  		pte = ptep_get(ptep);
@@ -252,7 +250,7 @@ index fb37b0b67efe..15cc1a03f7dc 100644
  			continue;
  
  		pte_clear(&init_mm, addr, ptep);
-@@ -1611,7 +1615,7 @@ static void __meminit remove_pmd_mapping(pmd_t *pmd_base, unsigned long addr, un
+@@ -1608,7 +1612,7 @@ static void __meminit remove_pmd_mapping(pmd_t *pmd_base, unsigned long addr, un
  			continue;
  		}
  
@@ -261,7 +259,7 @@ index fb37b0b67efe..15cc1a03f7dc 100644
  		remove_pte_mapping(pte_base, addr, next, is_vmemmap, altmap);
  		free_pte_table(pte_base, pmdp);
  	}
-@@ -1690,10 +1694,10 @@ static void __meminit remove_pgd_mapping(unsigned long va, unsigned long end, bo
+@@ -1687,10 +1691,10 @@ static void __meminit remove_pgd_mapping(unsigned long va, unsigned long end, bo
  		next = pgd_addr_end(addr, end);
  		pgd = pgd_offset_k(addr);
  
@@ -275,7 +273,7 @@ index fb37b0b67efe..15cc1a03f7dc 100644
  
  		p4d_base = p4d_offset(pgd, 0);
 diff --git a/arch/riscv/mm/pgtable.c b/arch/riscv/mm/pgtable.c
-index 9c4427d0b187..87ae1b6ad1c0 100644
+index cd180f9abb5e..caacb953084f 100644
 --- a/arch/riscv/mm/pgtable.c
 +++ b/arch/riscv/mm/pgtable.c
 @@ -94,8 +94,8 @@ int pud_free_pmd_page(pud_t *pud, unsigned long addr)
@@ -301,3 +299,6 @@ index 9c4427d0b187..87ae1b6ad1c0 100644
  
  	flush_pud_tlb_range(vma, address, address + HPAGE_PUD_SIZE);
  	return old;
+-- 
+ 	return old;
+
