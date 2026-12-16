@@ -17,7 +17,7 @@ Upstream-Status: Submitted [https://lore.kernel.org/all/20251113014656.2605447-1
  3 files changed, 6 insertions(+), 12 deletions(-)
 
 diff --git a/arch/riscv/include/asm/pgtable-32.h b/arch/riscv/include/asm/pgtable-32.h
-index 00f3369570a8..fa6c87015c48 100644
+index 5003a7e0f0b0..7533763f7925 100644
 --- a/arch/riscv/include/asm/pgtable-32.h
 +++ b/arch/riscv/include/asm/pgtable-32.h
 @@ -28,11 +28,6 @@
@@ -29,14 +29,14 @@ index 00f3369570a8..fa6c87015c48 100644
 -					  _PAGE_WRITE | _PAGE_EXEC |	\
 -					  _PAGE_USER | _PAGE_GLOBAL))
 -
- static const __maybe_unused int pgtable_l4_enabled;
- static const __maybe_unused int pgtable_l5_enabled;
+ static inline bool pgtable_l4_enabled(void) { return false; }
+ static inline bool pgtable_l5_enabled(void) { return false; }
  
 diff --git a/arch/riscv/include/asm/pgtable-64.h b/arch/riscv/include/asm/pgtable-64.h
-index 5532f8515450..093f0f41fd23 100644
+index d82142be163f..be8002addd1e 100644
 --- a/arch/riscv/include/asm/pgtable-64.h
 +++ b/arch/riscv/include/asm/pgtable-64.h
-@@ -66,7 +66,6 @@ typedef struct {
+@@ -76,7 +76,6 @@ typedef struct {
  
  #define pmd_val(x)      ((x).pmd)
  #define __pmd(x)        ((pmd_t) { (x) })
@@ -44,7 +44,7 @@ index 5532f8515450..093f0f41fd23 100644
  #define PTRS_PER_PMD    (PAGE_SIZE / sizeof(pmd_t))
  
  #define MAX_POSSIBLE_PHYSMEM_BITS 56
-@@ -168,12 +167,6 @@ static inline u64 riscv_page_io(void)
+@@ -178,12 +177,6 @@ static inline u64 riscv_page_io(void)
  #define _PAGE_IO		riscv_page_io()
  #define _PAGE_MTMASK		riscv_page_mtmask()
  
@@ -58,7 +58,7 @@ index 5532f8515450..093f0f41fd23 100644
  {
  	return (pud_val(pud) & _PAGE_PRESENT);
 diff --git a/arch/riscv/include/asm/pgtable.h b/arch/riscv/include/asm/pgtable.h
-index 11bbe17ac8f4..e1843d12e2b6 100644
+index b44ad05f321f..0cd712f77129 100644
 --- a/arch/riscv/include/asm/pgtable.h
 +++ b/arch/riscv/include/asm/pgtable.h
 @@ -199,6 +199,12 @@ extern struct pt_alloc_ops pt_ops __meminitdata;
@@ -74,3 +74,6 @@ index 11bbe17ac8f4..e1843d12e2b6 100644
  extern pgd_t swapper_pg_dir[];
  extern pgd_t trampoline_pg_dir[];
  extern pgd_t early_pg_dir[];
+-- 
+ extern pgd_t early_pg_dir[];
+
