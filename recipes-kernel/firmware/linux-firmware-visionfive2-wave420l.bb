@@ -11,7 +11,7 @@ inherit allarch
 
 S = "${UNPACKDIR}/${BP}/wave420l"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 do_install () {
     install -d ${D}${nonarch_base_libdir}/firmware/
