@@ -13,7 +13,7 @@ INHIBIT_PACKAGE_STRIP = "1"
 
 DEPENDS += "u-boot-tools-native dtc-native"
 
-PROVIDES += "opensbi"
+PROVIDES += "opensbi virtual/sbi"
 
 SRCREV = "61cd5319681ead5d8cd025b64df1ef78a8731712"
 SRC_URI = " \

@@ -11,6 +11,7 @@ UBOOT_ENV_SUFFIX = "scr.uimg"
 # Common Preferred Providers
 PREFERRED_PROVIDER_virtual/kernel ??= "linux-mainline"
 PREFERRED_PROVIDER_virtual/bootloader ??= "u-boot"
+PREFERRED_PROVIDER_virtual/sbi ??= "opensbi"
 #============================================
 
 #============================================
