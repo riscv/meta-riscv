@@ -13,6 +13,7 @@ SOC_FAMILY = "k3"
 # For now, these are needed by both mainline and vendor K3 BSPs
 PREFERRED_PROVIDER_virtual/bootloader ?= "u-boot-k3"
 PREFERRED_PROVIDER_opensbi ?= "opensbi-k3"
+PREFERRED_PROVIDER_virtual/sbi ?= "opensbi-k3"
 
 SERIAL_CONSOLES = "115200;ttyS0"
 
