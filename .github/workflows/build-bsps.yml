@@ -1,0 +1,130 @@
+name: Build BSPs
+
+on:
+  schedule:
+    # after prune-yocto-cache
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+    inputs:
+      machines:
+        description: 'Space-separated machines to build (blank for all)'
+        required: false
+        default: ''
+        type: string
+      image:
+        description: 'Image to build'
+        required: true
+        default: 'core-image-minimal'
+        type: choice
+        options:
+          - core-image-minimal
+          - core-image-full-cmdline
+          - core-image-weston
+  pull_request:
+    branches:
+      - master
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - '!kas/**'
+      - '!.github/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Never kill a build partway: a new push waits for the current run
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DL_DIR: /srv/yocto/downloads
+  SSTATE_DIR: /srv/yocto/sstate-cache
+  LANG: en_US.UTF-8
+  IMAGE: ${{ inputs.image || 'core-image-full-cmdline' }}
+
+jobs:
+  plan:
+    runs-on: ${{ github.event_name == 'pull_request' && 'yocto-builder' || 'ubuntu-latest' }}
+    outputs:
+      machines: ${{ steps.affected.outputs.machines || steps.machines.outputs.machines }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # For a PR this is a merge commit, and its first parent is the base
+          fetch-depth: 2
+
+      - name: List machines to build
+        id: machines
+        env:
+          MACHINES: ${{ inputs.machines }}
+        run: |
+          # validate-bsp-coverage keeps the template in sync with conf/machine
+          all=$(jq -c '[."bitbake-setup".configurations[]."oe-fragments-one-of".machine.options[].name
+                        | ltrimstr("machine/")]' \
+            bitbake-registry/meta-riscv-oe-nodistro-master.conf.json)
+          machines=$(jq -cn --argjson all "$all" --arg want "$MACHINES" '
+            ($want | [splits("\\s+") | select(. != "")]) as $want
+            | if $want == [] then $all
+              elif $want - $all != [] then error("unknown machines: \($want - $all)")
+              else $want end')
+          echo "machines=${machines}" | tee -a "$GITHUB_OUTPUT"
+
+      - id: setup
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: ./.github/actions/setup-build
+        with:
+          machine: ${{ fromJSON(steps.machines.outputs.machines)[0] }}
+
+      - name: Find machines affected by the PR
+        id: affected
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          SETUP_DIR: ${{ steps.setup.outputs.setup_dir }}
+          MACHINES: ${{ join(fromJSON(steps.machines.outputs.machines), ' ') }}
+        run: |
+          source "${SETUP_DIR}/build/init-build-env"
+          machines=$("${GITHUB_WORKSPACE}/tools/affected-bsps.py" \
+            --base HEAD^1 --target "$IMAGE" $MACHINES)
+          echo "machines=${machines}" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Remove build directory
+        if: ${{ always() && steps.setup.outputs.setup_dir != '' }}
+        env:
+          SETUP_DIR: ${{ steps.setup.outputs.setup_dir }}
+        run: rm -rf "$SETUP_DIR"
+
+  build:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.machines != '[]' }}
+    runs-on: yocto-builder
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: ${{ fromJSON(needs.plan.outputs.machines) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: setup
+        uses: ./.github/actions/setup-build
+        with:
+          machine: ${{ matrix.machine }}
+
+      - name: Build image
+        env:
+          SETUP_DIR: ${{ steps.setup.outputs.setup_dir }}
+        run: |
+          source "${SETUP_DIR}/build/init-build-env"
+          bitbake "$IMAGE"
+
+      - name: Remove build directory
+        if: ${{ always() && steps.setup.outputs.setup_dir != '' }}
+        env:
+          SETUP_DIR: ${{ steps.setup.outputs.setup_dir }}
+        run: rm -rf "$SETUP_DIR"

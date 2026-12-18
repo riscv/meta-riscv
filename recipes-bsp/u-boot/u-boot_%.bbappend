@@ -67,11 +67,6 @@ SRC_URI:append:orangepi-r2s = " \
 
 do_configure:prepend:freedom-u540() {
     sed -i -e 's,@SERVERIP@,${TFTP_SERVER_IP},g' ${UNPACKDIR}/tftp-mmc-boot.txt
-
-    if [ -f "${UNPACKDIR}/${UBOOT_ENV}.txt" ]; then
-        mkimage -O linux -T script -C none -n "U-Boot boot script" \
-            -d ${UNPACKDIR}/${UBOOT_ENV}.txt ${UNPACKDIR}/boot.scr.uimg
-    fi
 }
 
 #############################
@@ -80,13 +75,14 @@ do_configure:prepend:freedom-u540() {
 
 # Only add opensbi dependency if opensbi is in image deps.
 # Some machines are an exception because opensbi uses output from u-boot.
-# milkv-duo uses the dtb that u-boot generates and beaglev-fire embeds
-# u-boot.bin as the opensbi payload.
+# milkv-duo uses the dtb that u-boot generates. beaglev-fire and freedom-u540
+# embed u-boot.bin as the opensbi payload.
 
 _DEPS = ""
 _DEPS:riscv32 = "opensbi:do_deploy"
 _DEPS:riscv64 = "opensbi:do_deploy"
 _DEPS:beaglev-fire = ""
+_DEPS:freedom-u540 = ""
 _DEPS:milkv-duo-common = ""
 _DEPS:append:th1520 = " firmware-ddr-training-th1520:do_deploy" 
 
@@ -97,8 +93,11 @@ do_compile:prepend:th1520() {
     export OPENSBI=${DEPLOY_DIR_IMAGE}/fw_dynamic.bin
 }
 
+# The image boots opensbi's fw_payload.bin, which embeds u-boot.bin. The
+# u-boot.itb built by the SPL-enabled defconfig is not used, so let binman
+# create it without fw_dynamic.bin instead of depending on opensbi.
 do_compile:prepend:freedom-u540() {
-    export OPENSBI=${DEPLOY_DIR_IMAGE}/fw_dynamic.bin
+    export BINMAN_ALLOW_MISSING=1
 }
 
 do_compile:prepend:k1() {
@@ -122,11 +121,6 @@ do_deploy:append:th1520() {
 }
 
 do_deploy:append:freedom-u540() {
-    if [ -f "${UNPACKDIR}/boot.scr.uimg" ]; then
-        install -d ${DEPLOY_DIR_IMAGE}
-        install -m 644 ${UNPACKDIR}/boot.scr.uimg ${DEPLOY_DIR_IMAGE}
-    fi
-
     if [ -f "${UNPACKDIR}/uEnv.txt" ]; then
         install -d ${DEPLOY_DIR_IMAGE}
         install -m 644 ${UNPACKDIR}/uEnv.txt ${DEPLOY_DIR_IMAGE}
@@ -150,9 +144,3 @@ do_deploy:append:visionfive2() {
         install -m 0644 ${B}/dts/upstream/src/riscv/starfive/${UBOOT_DTB_BINARY} ${DEPLOYDIR}
     fi
 }
-
-################
-# Other settings
-################
-
-FILES:${PN}:append:freedom-u540 = " /boot/boot.scr.uimg"
