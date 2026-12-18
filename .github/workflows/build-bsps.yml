@@ -20,12 +20,23 @@ on:
           - core-image-minimal
           - core-image-full-cmdline
           - core-image-weston
+  pull_request:
+    branches:
+      - master
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - '!kas/**'
+      - '!.github/**'
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
+  # Never kill a build partway: a new push waits for the current run
+  cancel-in-progress: false
 
 defaults:
   run:
@@ -39,11 +50,14 @@ env:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'yocto-builder' || 'ubuntu-latest' }}
     outputs:
-      machines: ${{ steps.machines.outputs.machines }}
+      machines: ${{ steps.affected.outputs.machines || steps.machines.outputs.machines }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # For a PR this is a merge commit, and its first parent is the base
+          fetch-depth: 2
 
       - name: List machines to build
         id: machines
@@ -61,8 +75,33 @@ jobs:
               else $want end')
           echo "machines=${machines}" | tee -a "$GITHUB_OUTPUT"
 
+      - id: setup
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: ./.github/actions/setup-build
+        with:
+          machine: ${{ fromJSON(steps.machines.outputs.machines)[0] }}
+
+      - name: Find machines affected by the PR
+        id: affected
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          SETUP_DIR: ${{ steps.setup.outputs.setup_dir }}
+          MACHINES: ${{ join(fromJSON(steps.machines.outputs.machines), ' ') }}
+        run: |
+          source "${SETUP_DIR}/build/init-build-env"
+          machines=$("${GITHUB_WORKSPACE}/tools/affected-bsps.py" \
+            --base HEAD^1 --target "$IMAGE" $MACHINES)
+          echo "machines=${machines}" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Remove build directory
+        if: ${{ always() && steps.setup.outputs.setup_dir != '' }}
+        env:
+          SETUP_DIR: ${{ steps.setup.outputs.setup_dir }}
+        run: rm -rf "$SETUP_DIR"
+
   build:
     needs: [plan]
+    if: ${{ needs.plan.outputs.machines != '[]' }}
     runs-on: yocto-builder
     timeout-minutes: 360
     strategy:
