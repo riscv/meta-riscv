@@ -19,6 +19,10 @@ which the layer needs to tell whether fences are exportable.
 A device without them now fails vkCreateDevice when VK_KHR_display is enabled,
 as it already does for Wayland, instead of failing at swapchain creation.
 
+Upstream MR 268 makes a similar per-modifier check
+(https://gitlab.freedesktop.org/mesa/vulkan-wsi-layer/-/merge_requests/268);
+drop this patch once that is merged & works with the PowerVR DDK.
+
 Upstream-Status: Pending
 
 Signed-off-by: OOHehir <oo.hehir@gmail.com>
