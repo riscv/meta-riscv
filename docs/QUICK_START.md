@@ -101,10 +101,11 @@ kas build meta-riscv/kas/base-riscv.yml
 **base-riscv.yml** will build `core-image-full-cmdline`, you can then boot it with:
 
 ```bash
-runqemu core-image-full-cmdline nographic
+runqemu core-image-full-cmdline nographic snapshot
 ```
 
 **NOTE** `nographic` is needed for this image, because it has no graphical support for graphical Qemu run.
+`snapshot` is needed because the image is built as a compressed `.ext4.zst`, see [Running in QEMU](#running-in-qemu).
 
 - For more machines check `kas` folder.
 
@@ -158,13 +159,27 @@ To build a full GUI equipped image running Plasma Mobile see the in-tree documen
 Run the 64-bit machine in QEMU using the following command:
 
 ```bash
-MACHINE=qemuriscv64 runqemu nographic
+MACHINE=qemuriscv64 runqemu nographic snapshot
 ```
 
 Run the 32-bit machine in QEMU using the following command:
 
 ```bash
-MACHINE=qemuriscv32 runqemu nographic
+MACHINE=qemuriscv32 runqemu nographic snapshot
+```
+
+By default, OE-Core builds the QEMU machines' root filesystem as a
+compressed `.ext4.zst` image. `runqemu` can only boot such an image in
+`snapshot` mode: it is decompressed to a temporary file, and any changes
+made to the root filesystem are lost when QEMU exits.
+
+To keep changes across QEMU runs, also build an uncompressed image by
+adding the following to your `local.conf`, then rebuild the image and run
+`runqemu` without `snapshot`:
+
+```bash
+IMAGE_FSTYPES:append:qemuall = " ext4"
+QB_DEFAULT_FSTYPE:qemuall = "ext4"
 ```
 
 ## Running on hardware
