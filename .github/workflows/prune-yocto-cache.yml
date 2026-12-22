@@ -30,8 +30,10 @@ jobs:
     env:
       # Paths shared with build-bsps.yml
       SSTATE_DIR: /srv/yocto/sstate-cache
+      SSTATE_PR_DIR: /srv/yocto/sstate-pr
       DL_DIR: /srv/yocto/downloads
       BUILDS_DIR: /srv/yocto/builds
+      SSTATE_PR_MAX_DAYS: 7
       DOWNLOADS_MAX_DAYS: 60
       # Leave the rest of the disk for builds
       MAX_USED_PERCENT: 60
@@ -60,10 +62,19 @@ jobs:
 
       - name: Prune sstate-cache
         run: |
+          # Drop the caches of PRs which haven't been built for a week.
+          mkdir -p "$SSTATE_PR_DIR"
+          find "$SSTATE_PR_DIR" -mindepth 1 -maxdepth 1 -type d |
+          while IFS= read -r dir; do
+            [ -z "$(find "$dir" -atime -"$SSTATE_PR_MAX_DAYS" -print -quit)" ] || continue
+            echo "removing $dir"
+            rm -rf "$dir"
+          done
           # Drop objects unused for two weeks, then newer ones if the disk is
-          # still too full. -mindepth 2 skips the hash equivalence database.
+          # still too full. Keep the hash equivalence databases.
           for days in 14 10 7 5 3 2 1; do
-            count=$(find "$SSTATE_DIR" -mindepth 2 -type f -atime +"$days" -print -delete | wc -l)
+            count=$(find "$SSTATE_DIR" "$SSTATE_PR_DIR" -type f ! -name 'hashserv.db*' \
+              -atime +"$days" -print -delete | wc -l)
             used=$(df --output=pcent /srv/yocto | tail -n 1 | tr -dc '0-9')
             echo "older than ${days} days: ${count} files removed, disk ${used}% used"
             [ "$used" -gt "$MAX_USED_PERCENT" ] || exit 0
