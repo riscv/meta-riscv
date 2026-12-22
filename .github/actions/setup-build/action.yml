@@ -2,8 +2,8 @@ name: 'Set up a BSP build'
 description: >
   Create a build directory for a meta-riscv machine under /srv/yocto/builds on
   the yocto-builder runner, using the checked out layer and the nodistro
-  bitbake-setup template. DL_DIR and SSTATE_DIR are taken from the environment.
-  The caller removes setup_dir when done.
+  bitbake-setup template. DL_DIR, SSTATE_DIR and SSTATE_MIRROR_DIR (optional)
+  are taken from the environment. The caller removes setup_dir when done.
 
 inputs:
   machine:
@@ -43,6 +43,9 @@ runs:
         {
           echo "DL_DIR = \"${DL_DIR}\""
           echo "SSTATE_DIR = \"${SSTATE_DIR}\""
+          if [ -n "${SSTATE_MIRROR_DIR:-}" ]; then
+            echo "SSTATE_MIRRORS = \"file://.* file://${SSTATE_MIRROR_DIR}/PATH\""
+          fi
         } > "${setup_dir}/build/conf/auto.conf"
         source "${setup_dir}/build/init-build-env"
         bitbake-config-build enable-fragment \

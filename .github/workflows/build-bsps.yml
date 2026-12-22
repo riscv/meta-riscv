@@ -20,31 +20,48 @@ on:
           - core-image-minimal
           - core-image-full-cmdline
           - core-image-weston
+  pull_request:
+    branches:
+      - master
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - '!kas/**'
+      - '!.github/**'
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
+  # Never kill a build partway: a new push waits for the current run
+  cancel-in-progress: false
 
 defaults:
   run:
     shell: bash
 
-# Paths on the yocto-builder runner, shared with prune-yocto-cache.yml
+# Paths on the yocto-builder runner, shared with prune-yocto-cache.yml.
+# PR builds get their own SSTATE_DIR, with the cache of the other builds as a
+# read-only mirror, so that a PR can't add bad objects to it.
 env:
   DL_DIR: /srv/yocto/downloads
-  SSTATE_DIR: /srv/yocto/sstate-cache
+  SSTATE_DIR: ${{ github.event_name == 'pull_request' && format('/srv/yocto/sstate-pr/{0}', github.event.pull_request.number) || '/srv/yocto/sstate-cache' }}
+  SSTATE_MIRROR_DIR: ${{ github.event_name == 'pull_request' && '/srv/yocto/sstate-cache' || '' }}
   LANG: en_US.UTF-8
   IMAGE: ${{ inputs.image || 'core-image-minimal' }}
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'yocto-builder' || 'ubuntu-latest' }}
     outputs:
-      machines: ${{ steps.machines.outputs.machines }}
+      machines: ${{ steps.affected.outputs.machines || steps.machines.outputs.machines }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # For a PR this is a merge commit, and its first parent is the base
+          fetch-depth: 2
 
       - name: List machines to build
         id: machines
@@ -62,8 +79,33 @@ jobs:
               else $want end')
           echo "machines=${machines}" | tee -a "$GITHUB_OUTPUT"
 
+      - id: setup
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: ./.github/actions/setup-build
+        with:
+          machine: ${{ fromJSON(steps.machines.outputs.machines)[0] }}
+
+      - name: Find machines affected by the PR
+        id: affected
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          SETUP_DIR: ${{ steps.setup.outputs.setup_dir }}
+          MACHINES: ${{ join(fromJSON(steps.machines.outputs.machines), ' ') }}
+        run: |
+          source "${SETUP_DIR}/build/init-build-env"
+          machines=$("${GITHUB_WORKSPACE}/tools/affected-bsps.py" --jobs 4 \
+            --base HEAD^1 --target "$IMAGE" $MACHINES)
+          echo "machines=${machines}" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Remove build directory
+        if: ${{ always() && steps.setup.outputs.setup_dir != '' }}
+        env:
+          SETUP_DIR: ${{ steps.setup.outputs.setup_dir }}
+        run: rm -rf "$SETUP_DIR"
+
   build:
     needs: [plan]
+    if: ${{ needs.plan.outputs.machines != '[]' }}
     runs-on: yocto-builder
     timeout-minutes: 360
     strategy:
