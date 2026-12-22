@@ -1,0 +1,75 @@
+name: Prune Yocto cache
+
+# Keep /srv/yocto on the yocto-builder runner from filling up. Ages are by
+# atime. bitbake also touches sstate objects each time it uses them.
+#
+# /srv/yocto must be mounted with relatime (the default) or strictatime, not
+# noatime, or everything looks unused and is removed.
+#
+# Builds and this workflow both run on yocto-builder, which has a single
+# runner instance, so they never overlap. If more instances are added,
+# prune must wait for running builds first.
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prune:
+    runs-on: yocto-builder
+    env:
+      # Paths shared with build-bsps.yml
+      SSTATE_DIR: /srv/yocto/sstate-cache
+      DL_DIR: /srv/yocto/downloads
+      BUILDS_DIR: /srv/yocto/builds
+      DOWNLOADS_MAX_DAYS: 60
+      # Leave the rest of the disk for builds
+      MAX_USED_PERCENT: 60
+    steps:
+      - name: Disk usage before
+        run: df -h /srv/yocto
+
+      - name: Remove leftover build directories
+        run: |
+          find "$BUILDS_DIR" -mindepth 1 -maxdepth 1 -type d -name 'ci-*' -mtime +1 \
+            -print -exec rm -rf {} +
+
+      - name: Prune downloads
+        run: |
+          # A download is a top-level file or an entry one level down, such as
+          # a git2/ mirror. Keep it if anything in it was read recently.
+          {
+            find "$DL_DIR" -maxdepth 1 -type f ! -name '*.done' ! -name '*.lock' -print0
+            find "$DL_DIR" -mindepth 2 -maxdepth 2 ! -name '*.done' ! -name '*.lock' -print0
+          } |
+          while IFS= read -r -d '' path; do
+            [ -z "$(find "$path" -atime -"$DOWNLOADS_MAX_DAYS" -print -quit)" ] || continue
+            echo "removing $path"
+            rm -rf "$path" "$path.done"
+          done
+
+      - name: Prune sstate-cache
+        run: |
+          # Drop objects unused for two weeks, then newer ones if the disk is
+          # still too full. -mindepth 2 skips the hash equivalence database.
+          for days in 14 10 7 5 3 2 1; do
+            count=$(find "$SSTATE_DIR" -mindepth 2 -type f -atime +"$days" -print -delete | wc -l)
+            used=$(df --output=pcent /srv/yocto | tail -n 1 | tr -dc '0-9')
+            echo "older than ${days} days: ${count} files removed, disk ${used}% used"
+            [ "$used" -gt "$MAX_USED_PERCENT" ] || exit 0
+          done
+          echo "::warning::/srv/yocto is still ${used}% full after pruning"
+
+      - name: Disk usage after
+        if: ${{ always() }}
+        run: df -h /srv/yocto
