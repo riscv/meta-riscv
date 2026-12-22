@@ -27,32 +27,31 @@ Signed-off-by: Samuel Holland <samuel.holland@sifive.com>
 
 Upstream-Status: Submitted [https://lore.kernel.org/all/20251113014656.2605447-1-samuel.holland@sifive.com]
 ---
- arch/riscv/Kconfig                    |  17 ++++
+ arch/riscv/Kconfig                    |  16 +++++
  arch/riscv/include/asm/hwcap.h        |   1 +
- arch/riscv/include/asm/pgtable-64.h   |  44 +++++++--
+ arch/riscv/include/asm/pgtable-64.h   |  44 +++++++++---
  arch/riscv/include/asm/pgtable-bits.h |   5 +-
- arch/riscv/include/asm/pgtable.h      |   8 ++
+ arch/riscv/include/asm/pgtable.h      |   8 +++
  arch/riscv/kernel/cpufeature.c        |   6 ++
  arch/riscv/kernel/setup.c             |   1 +
  arch/riscv/mm/Makefile                |   1 +
- arch/riscv/mm/memory-alias.S          | 123 ++++++++++++++++++++++++++
- arch/riscv/mm/pgtable.c               |  91 +++++++++++++++++++
+ arch/riscv/mm/memory-alias.S          | 123 ++++++++++++++++++++++++++++++++++
+ arch/riscv/mm/pgtable.c               |  91 +++++++++++++++++++++++++
  arch/riscv/mm/ptdump.c                |   3 +-
- 11 files changed, 289 insertions(+), 11 deletions(-)
+ 11 files changed, 288 insertions(+), 11 deletions(-)
  create mode 100644 arch/riscv/mm/memory-alias.S
 
 diff --git a/arch/riscv/Kconfig b/arch/riscv/Kconfig
-index b27d7fee1342..e6e1c3f35a26 100644
+index 85701e08286f..c8a6adb73bd5 100644
 --- a/arch/riscv/Kconfig
 +++ b/arch/riscv/Kconfig
-@@ -910,6 +910,23 @@ config TOOLCHAIN_NEEDS_OLD_ISA_SPEC
+@@ -910,6 +910,22 @@ config TOOLCHAIN_NEEDS_OLD_ISA_SPEC
  	  versions of GCC to be passed to GAS, which has the same result
  	  as passing zicsr and zifencei to -march.
  
 +config RISCV_ISA_XLINUXMEMALIAS
 +	bool "Use physical memory aliases to emulate page-based memory types"
 +	depends on 64BIT && MMU
-+	depends on RISCV_ALTERNATIVE
 +	default y
 +	select DMA_DIRECT_REMAP
 +	help
@@ -70,22 +69,22 @@ index b27d7fee1342..e6e1c3f35a26 100644
  	bool "FPU support"
  	default y
 diff --git a/arch/riscv/include/asm/hwcap.h b/arch/riscv/include/asm/hwcap.h
-index f8db798b2654..f57be99ca162 100644
+index b5952db9259f..c361e89fce9b 100644
 --- a/arch/riscv/include/asm/hwcap.h
 +++ b/arch/riscv/include/asm/hwcap.h
-@@ -123,6 +123,7 @@
- #define RISCV_ISA_EXT_ZICCIF		114
- #define RISCV_ISA_EXT_ZA64RS		115
+@@ -127,6 +127,7 @@
+ #define RISCV_ISA_EXT_SV48		117
+ #define RISCV_ISA_EXT_SV57		118
  
 +#define RISCV_ISA_EXT_XLINUXMEMALIAS	126
  #define RISCV_ISA_EXT_XLINUXENVCFG	127
  
  #define RISCV_ISA_EXT_MAX		128
 diff --git a/arch/riscv/include/asm/pgtable-64.h b/arch/riscv/include/asm/pgtable-64.h
-index fa2c1dcb6f72..f1ecd022e3ee 100644
+index 73e1d6c09dcc..fad3561794cb 100644
 --- a/arch/riscv/include/asm/pgtable-64.h
 +++ b/arch/riscv/include/asm/pgtable-64.h
-@@ -97,7 +97,8 @@ enum napot_cont_order {
+@@ -131,7 +131,8 @@ enum napot_cont_order {
  #define HUGE_MAX_HSTATE		2
  #endif
  
@@ -95,7 +94,7 @@ index fa2c1dcb6f72..f1ecd022e3ee 100644
  
  /*
   * ALT_FIXUP_MT
-@@ -107,6 +108,9 @@ enum napot_cont_order {
+@@ -141,6 +142,9 @@ enum napot_cont_order {
   *
   * On systems that support Svpbmt, the memory type bits are left alone.
   *
@@ -105,7 +104,7 @@ index fa2c1dcb6f72..f1ecd022e3ee 100644
   * On systems that support XTheadMae, a Svpbmt memory type is transformed
   * into the corresponding XTheadMae memory type.
   *
-@@ -129,22 +133,35 @@ enum napot_cont_order {
+@@ -163,22 +167,35 @@ enum napot_cont_order {
   */
  
  #define ALT_FIXUP_MT(_val)								\
@@ -144,7 +143,7 @@ index fa2c1dcb6f72..f1ecd022e3ee 100644
  			  THEAD_VENDOR_ID, ERRATA_THEAD_MAE, CONFIG_ERRATA_THEAD_MAE)	\
  			  : "+r" (_val) :: "t0", "t1")
  
-@@ -152,9 +169,9 @@ enum napot_cont_order {
+@@ -186,9 +203,9 @@ enum napot_cont_order {
  
  #define ALT_FIXUP_MT(_val)
  
@@ -156,7 +155,7 @@ index fa2c1dcb6f72..f1ecd022e3ee 100644
  
  /*
   * ALT_UNFIX_MT
-@@ -162,6 +179,9 @@ enum napot_cont_order {
+@@ -196,6 +213,9 @@ enum napot_cont_order {
   * On systems that support Svpbmt, or do not support any form of page-based
   * memory type configuration, the memory type bits are left alone.
   *
@@ -166,7 +165,7 @@ index fa2c1dcb6f72..f1ecd022e3ee 100644
   * On systems that support XTheadMae, the XTheadMae memory type (or zero) is
   * transformed back into the corresponding Svpbmt memory type.
   *
-@@ -172,7 +192,15 @@ enum napot_cont_order {
+@@ -206,7 +226,15 @@ enum napot_cont_order {
   */
  
  #define ALT_UNFIX_MT(_val)								\
@@ -183,7 +182,7 @@ index fa2c1dcb6f72..f1ecd022e3ee 100644
  			  "srli	t0, %0, 60\n\t"						\
  			  "andi	t0, t0, 0xd\n\t"					\
  			  "srli	t1, t0, 1\n\t"						\
-@@ -236,7 +264,7 @@ static inline pgd_t pgdp_get(pgd_t *pgdp)
+@@ -270,7 +298,7 @@ static inline pgd_t pgdp_get(const pgd_t *pgdp)
  
  #define ALT_UNFIX_MT(_val)
  
@@ -216,10 +215,10 @@ index 3319479f7a82..1b72372d4f91 100644
  #ifdef CONFIG_RISCV_ISA_SVNAPOT
  #define _PAGE_NAPOT_SHIFT	63
 diff --git a/arch/riscv/include/asm/pgtable.h b/arch/riscv/include/asm/pgtable.h
-index bfbc4926fdc9..1bcb68c7c195 100644
+index 720490ea4611..b6552cfa139b 100644
 --- a/arch/riscv/include/asm/pgtable.h
 +++ b/arch/riscv/include/asm/pgtable.h
-@@ -1287,6 +1287,14 @@ extern u64 satp_mode;
+@@ -1284,6 +1284,14 @@ extern u64 satp_mode;
  void paging_init(void);
  void misc_mem_init(void);
  
@@ -235,10 +234,10 @@ index bfbc4926fdc9..1bcb68c7c195 100644
   * Use set_p*_safe(), and elide TLB flushing, when confident that *no*
   * TLB flush will be required as a result of the "set". For example, use
 diff --git a/arch/riscv/kernel/cpufeature.c b/arch/riscv/kernel/cpufeature.c
-index 7329792978cc..ca478381d949 100644
+index 72bce616491f..cc8dbaea0b3f 100644
 --- a/arch/riscv/kernel/cpufeature.c
 +++ b/arch/riscv/kernel/cpufeature.c
-@@ -1191,6 +1191,12 @@ void __init riscv_fill_hwcap(void)
+@@ -1240,6 +1240,12 @@ void __init riscv_fill_hwcap(void)
  		riscv_v_setup_vsize();
  	}
  
@@ -510,7 +509,7 @@ index af35ac38ce36..40897b049c9b 100644
 +}
 +#endif /* CONFIG_RISCV_ISA_XLINUXMEMALIAS */
 diff --git a/arch/riscv/mm/ptdump.c b/arch/riscv/mm/ptdump.c
-index 4b30b32d6bbe..2f9ed33319c7 100644
+index c1dd153cda6b..c2e9ac5e63a9 100644
 --- a/arch/riscv/mm/ptdump.c
 +++ b/arch/riscv/mm/ptdump.c
 @@ -141,7 +141,8 @@ static const struct prot_bits pte_bits[] = {

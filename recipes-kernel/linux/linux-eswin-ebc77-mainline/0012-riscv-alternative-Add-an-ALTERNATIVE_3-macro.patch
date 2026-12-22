@@ -12,14 +12,14 @@ Signed-off-by: Samuel Holland <samuel.holland@sifive.com>
 
 Upstream-Status: Submitted [https://lore.kernel.org/all/20251113014656.2605447-1-samuel.holland@sifive.com]
 ---
- arch/riscv/include/asm/alternative-macros.h | 45 ++++++++++++++++++---
- 1 file changed, 40 insertions(+), 5 deletions(-)
+ arch/riscv/include/asm/alternative-macros.h | 39 +++++++++++++++++++++++++----
+ 1 file changed, 34 insertions(+), 5 deletions(-)
 
 diff --git a/arch/riscv/include/asm/alternative-macros.h b/arch/riscv/include/asm/alternative-macros.h
-index 9619bd5c8eba..e8bf384da5c2 100644
+index 629d884578da..80d137e0e382 100644
 --- a/arch/riscv/include/asm/alternative-macros.h
 +++ b/arch/riscv/include/asm/alternative-macros.h
-@@ -50,8 +50,17 @@
+@@ -48,8 +48,17 @@
  	ALT_NEW_CONTENT \vendor_id_2, \patch_id_2, \enable_2, "\new_c_2"
  .endm
  
@@ -37,7 +37,7 @@ index 9619bd5c8eba..e8bf384da5c2 100644
  
  #else /* !__ASSEMBLER__ */
  
-@@ -98,6 +107,13 @@
+@@ -96,6 +105,13 @@
  	__ALTERNATIVE_CFG(old_c, new_c_1, vendor_id_1, patch_id_1, enable_1)	\
  	ALT_NEW_CONTENT(vendor_id_2, patch_id_2, enable_2, new_c_2)
  
@@ -51,7 +51,7 @@ index 9619bd5c8eba..e8bf384da5c2 100644
  #endif /* __ASSEMBLER__ */
  
  #define _ALTERNATIVE_CFG(old_c, new_c, vendor_id, patch_id, CONFIG_k)	\
-@@ -108,6 +124,13 @@
+@@ -106,6 +122,13 @@
  	__ALTERNATIVE_CFG_2(old_c, new_c_1, vendor_id_1, patch_id_1, IS_ENABLED(CONFIG_k_1),	\
  				   new_c_2, vendor_id_2, patch_id_2, IS_ENABLED(CONFIG_k_2))
  
@@ -62,28 +62,10 @@ index 9619bd5c8eba..e8bf384da5c2 100644
 +				   new_c_2, vendor_id_2, patch_id_2, IS_ENABLED(CONFIG_k_2),	\
 +				   new_c_3, vendor_id_3, patch_id_3, IS_ENABLED(CONFIG_k_3))
 +
- #else /* CONFIG_RISCV_ALTERNATIVE */
- #ifdef __ASSEMBLER__
- 
-@@ -118,11 +141,17 @@
- #define __ALTERNATIVE_CFG(old_c, ...)		ALTERNATIVE_CFG old_c
- #define __ALTERNATIVE_CFG_2(old_c, ...)		ALTERNATIVE_CFG old_c
- 
-+#define _ALTERNATIVE_CFG_3(old_c, ...)	\
-+	ALTERNATIVE_CFG old_c
-+
- #else /* !__ASSEMBLER__ */
- 
- #define __ALTERNATIVE_CFG(old_c, ...)		old_c "\n"
- #define __ALTERNATIVE_CFG_2(old_c, ...)		old_c "\n"
- 
-+#define _ALTERNATIVE_CFG_3(old_c, ...)	\
-+	__ALTERNATIVE_CFG(old_c)
-+
- #endif /* __ASSEMBLER__ */
- 
- #define _ALTERNATIVE_CFG(old_c, ...)		__ALTERNATIVE_CFG(old_c)
-@@ -147,15 +176,21 @@
+ /*
+  * Usage:
+  *   ALTERNATIVE(old_content, new_content, vendor_id, patch_id, CONFIG_k)
+@@ -123,15 +146,21 @@
  	_ALTERNATIVE_CFG(old_content, new_content, vendor_id, patch_id, CONFIG_k)
  
  /*
