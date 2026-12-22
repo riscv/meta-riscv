@@ -28,6 +28,7 @@ defaults:
   run:
     shell: bash
 
+# Paths on the yocto-builder runner, shared with prune-yocto-cache.yml
 env:
   DL_DIR: /srv/yocto/downloads
   SSTATE_DIR: /srv/yocto/sstate-cache
