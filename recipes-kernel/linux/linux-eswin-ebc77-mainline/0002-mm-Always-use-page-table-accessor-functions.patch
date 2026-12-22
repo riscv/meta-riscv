@@ -94,45 +94,45 @@ Signed-off-by: Samuel Holland <samuel.holland@sifive.com>
 Upstream-Status: Submitted [https://lore.kernel.org/all/20251113014656.2605447-1-samuel.holland@sifive.com]
 ---
  fs/dax.c                |   4 +-
- fs/proc/task_mmu.c      |  27 +++++-----
- include/linux/huge_mm.h |   8 +--
- include/linux/mm.h      |  14 +++---
- include/linux/pgtable.h |  40 +++++++--------
+ fs/proc/task_mmu.c      |  27 ++++++------
+ include/linux/huge_mm.h |   8 ++--
+ include/linux/mm.h      |  14 +++----
+ include/linux/pgtable.h |  40 +++++++++---------
  mm/filemap.c            |   6 +--
- mm/gup.c                |  20 ++++----
- mm/huge_memory.c        | 108 ++++++++++++++++++++--------------------
- mm/hugetlb.c            |  10 ++--
+ mm/gup.c                |  20 ++++-----
+ mm/huge_memory.c        | 108 ++++++++++++++++++++++++------------------------
+ mm/hugetlb.c            |  10 ++---
  mm/hugetlb_vmemmap.c    |   4 +-
- mm/kasan/init.c         |  30 +++++------
- mm/kasan/shadow.c       |  12 ++---
+ mm/kasan/init.c         |  30 +++++++-------
+ mm/kasan/shadow.c       |  12 +++---
  mm/khugepaged.c         |   4 +-
  mm/ksm.c                |   2 +-
- mm/madvise.c            |   8 +--
- mm/memory-failure.c     |  14 +++---
- mm/memory.c             |  76 ++++++++++++++--------------
+ mm/madvise.c            |   8 ++--
+ mm/memory-failure.c     |  14 +++----
+ mm/memory.c             |  76 +++++++++++++++++-----------------
  mm/migrate.c            |   4 +-
- mm/migrate_device.c     |  26 +++++-----
+ mm/migrate_device.c     |  26 ++++++------
  mm/mlock.c              |   6 +--
  mm/mprotect.c           |   2 +-
- mm/mremap.c             |  30 +++++------
+ mm/mremap.c             |  30 +++++++-------
  mm/page_table_check.c   |   4 +-
  mm/page_vma_mapped.c    |   6 +--
- mm/pagewalk.c           |  12 ++---
- mm/percpu.c             |   8 +--
- mm/pgalloc-track.h      |   8 +--
- mm/pgtable-generic.c    |  23 +++++----
+ mm/pagewalk.c           |  12 +++---
+ mm/percpu.c             |   8 ++--
+ mm/pgalloc-track.h      |   8 ++--
+ mm/pgtable-generic.c    |  23 ++++++-----
  mm/rmap.c               |   6 +--
- mm/sparse-vmemmap.c     |   8 +--
- mm/userfaultfd.c        |  16 +++---
- mm/vmalloc.c            |  49 +++++++++---------
- mm/vmscan.c             |  14 +++---
+ mm/sparse-vmemmap.c     |   8 ++--
+ mm/userfaultfd.c        |  16 +++----
+ mm/vmalloc.c            |  49 +++++++++++-----------
+ mm/vmscan.c             |  14 +++----
  33 files changed, 306 insertions(+), 303 deletions(-)
 
 diff --git a/fs/dax.c b/fs/dax.c
-index 61dce4601aaa..d944168b6bd7 100644
+index 9d161d7ef3ef..ce561d987f8c 100644
 --- a/fs/dax.c
 +++ b/fs/dax.c
-@@ -1940,7 +1940,7 @@ static vm_fault_t dax_iomap_pte_fault(struct vm_fault *vmf, unsigned long *pfnp,
+@@ -1931,7 +1931,7 @@ static vm_fault_t dax_iomap_pte_fault(struct vm_fault *vmf, unsigned long *pfnp,
  	 * the PTE we need to set up.  If so just return and the fault will be
  	 * retried.
  	 */
@@ -141,7 +141,7 @@ index 61dce4601aaa..d944168b6bd7 100644
  		ret = VM_FAULT_NOPAGE;
  		goto unlock_entry;
  	}
-@@ -2061,7 +2061,7 @@ static vm_fault_t dax_iomap_pmd_fault(struct vm_fault *vmf, unsigned long *pfnp,
+@@ -2052,7 +2052,7 @@ static vm_fault_t dax_iomap_pmd_fault(struct vm_fault *vmf, unsigned long *pfnp,
  	 * the PMD we need to set up.  If so just return and the fault will be
  	 * retried.
  	 */
@@ -151,10 +151,10 @@ index 61dce4601aaa..d944168b6bd7 100644
  		goto unlock_entry;
  	}
 diff --git a/fs/proc/task_mmu.c b/fs/proc/task_mmu.c
-index a0b12cfb34c3..dbb0b9c30f2b 100644
+index b87d3e86442d..d4c0a8aa3e76 100644
 --- a/fs/proc/task_mmu.c
 +++ b/fs/proc/task_mmu.c
-@@ -1104,13 +1104,13 @@ static void smaps_pmd_entry(pmd_t *pmd, unsigned long addr,
+@@ -1017,13 +1017,13 @@ static void smaps_pmd_entry(pmd_t *pmd, unsigned long addr,
  	bool present = false;
  	struct folio *folio;
  
@@ -172,7 +172,7 @@ index a0b12cfb34c3..dbb0b9c30f2b 100644
  
  		if (softleaf_has_pfn(entry))
  			page = softleaf_to_page(entry);
-@@ -1127,7 +1127,8 @@ static void smaps_pmd_entry(pmd_t *pmd, unsigned long addr,
+@@ -1040,7 +1040,8 @@ static void smaps_pmd_entry(pmd_t *pmd, unsigned long addr,
  	else
  		mss->file_thp += HPAGE_PMD_SIZE;
  
@@ -182,8 +182,8 @@ index a0b12cfb34c3..dbb0b9c30f2b 100644
  		      locked, present);
  }
  #else
-@@ -1739,7 +1740,7 @@ static inline void clear_soft_dirty(struct vm_area_struct *vma,
- static inline void clear_soft_dirty_pmd(struct vm_area_struct *vma,
+@@ -1626,7 +1627,7 @@ static void clear_soft_dirty(struct vm_area_struct *vma, unsigned long addr,
+ static void clear_soft_dirty_pmd(struct vm_area_struct *vma,
  		unsigned long addr, pmd_t *pmdp)
  {
 -	pmd_t old, pmd = *pmdp;
@@ -191,7 +191,7 @@ index a0b12cfb34c3..dbb0b9c30f2b 100644
  
  	if (!pgtable_supports_soft_dirty())
  		return;
-@@ -1784,10 +1785,10 @@ static int clear_refs_pte_range(pmd_t *pmd, unsigned long addr,
+@@ -1671,10 +1672,10 @@ static int clear_refs_pte_range(pmd_t *pmd, unsigned long addr,
  			goto out;
  		}
  
@@ -204,7 +204,7 @@ index a0b12cfb34c3..dbb0b9c30f2b 100644
  		if (!folio)
  			goto out;
  
-@@ -2097,7 +2098,7 @@ static int pagemap_pmd_range_thp(pmd_t *pmdp, unsigned long addr,
+@@ -1984,7 +1985,7 @@ static int pagemap_pmd_range_thp(pmd_t *pmdp, unsigned long addr,
  {
  	unsigned int idx = (addr & ~PMD_MASK) >> PAGE_SHIFT;
  	u64 flags = 0, frame = 0;
@@ -213,7 +213,7 @@ index a0b12cfb34c3..dbb0b9c30f2b 100644
  	struct page *page = NULL;
  	struct folio *folio = NULL;
  	int err = 0;
-@@ -2578,7 +2579,7 @@ static unsigned long pagemap_thp_category(struct pagemap_scan_private *p,
+@@ -2465,7 +2466,7 @@ static unsigned long pagemap_thp_category(struct pagemap_scan_private *p,
  static void make_uffd_wp_pmd(struct vm_area_struct *vma,
  			     unsigned long addr, pmd_t *pmdp)
  {
@@ -222,7 +222,7 @@ index a0b12cfb34c3..dbb0b9c30f2b 100644
  
  	if (pmd_present(pmd)) {
  		old = pmdp_invalidate_ad(vma, addr, pmdp);
-@@ -2829,7 +2830,7 @@ static int pagemap_scan_thp_entry(pmd_t *pmd, unsigned long start,
+@@ -2716,7 +2717,7 @@ static int pagemap_scan_thp_entry(pmd_t *pmd, unsigned long start,
  		return -ENOENT;
  
  	categories = p->cur_vma_category |
@@ -231,7 +231,7 @@ index a0b12cfb34c3..dbb0b9c30f2b 100644
  
  	if (!pagemap_scan_is_interesting_page(categories, p))
  		goto out_unlock;
-@@ -3443,9 +3444,9 @@ static int gather_pte_stats(pmd_t *pmd, unsigned long addr,
+@@ -3330,9 +3331,9 @@ static int gather_pte_stats(pmd_t *pmd, unsigned long addr,
  	if (ptl) {
  		struct page *page;
  
@@ -284,10 +284,10 @@ index fac05120ab77..d682a63d6670 100644
  	else
  		return NULL;
 diff --git a/include/linux/mm.h b/include/linux/mm.h
-index 8f55e9abc91e..7fb75e8c72bf 100644
+index e26de2ec7b0d..dc90e485e1b8 100644
 --- a/include/linux/mm.h
 +++ b/include/linux/mm.h
-@@ -3759,20 +3759,20 @@ int __pte_alloc_kernel(pmd_t *pmd);
+@@ -3919,20 +3919,20 @@ int __pte_alloc_kernel(pmd_t *pmd);
  static inline p4d_t *p4d_alloc(struct mm_struct *mm, pgd_t *pgd,
  		unsigned long address)
  {
@@ -311,7 +311,7 @@ index 8f55e9abc91e..7fb75e8c72bf 100644
  		NULL: pmd_offset(pud, address);
  }
  #endif /* CONFIG_MMU */
-@@ -3907,9 +3907,9 @@ static inline spinlock_t *ptlock_ptr(struct ptdesc *ptdesc)
+@@ -4067,9 +4067,9 @@ static inline spinlock_t *ptlock_ptr(struct ptdesc *ptdesc)
  }
  #endif /* ALLOC_SPLIT_PTLOCKS */
  
@@ -323,7 +323,7 @@ index 8f55e9abc91e..7fb75e8c72bf 100644
  }
  
  static inline spinlock_t *ptep_lockptr(struct mm_struct *mm, pte_t *pte)
-@@ -4025,7 +4025,7 @@ pte_t *pte_offset_map_rw_nolock(struct mm_struct *mm, pmd_t *pmd,
+@@ -4185,7 +4185,7 @@ pte_t *pte_offset_map_rw_nolock(struct mm_struct *mm, pmd_t *pmd,
  	pte_unmap(pte);					\
  } while (0)
  
@@ -332,7 +332,7 @@ index 8f55e9abc91e..7fb75e8c72bf 100644
  
  #define pte_alloc_map(mm, pmd, address)			\
  	(pte_alloc(mm, pmd) ? NULL : pte_offset_map(pmd, address))
-@@ -4035,7 +4035,7 @@ pte_t *pte_offset_map_rw_nolock(struct mm_struct *mm, pmd_t *pmd,
+@@ -4195,7 +4195,7 @@ pte_t *pte_offset_map_rw_nolock(struct mm_struct *mm, pmd_t *pmd,
  		 NULL : pte_offset_map_lock(mm, pmd, address, ptlp))
  
  #define pte_alloc_kernel(pmd, address)			\
@@ -342,7 +342,7 @@ index 8f55e9abc91e..7fb75e8c72bf 100644
  
  #if defined(CONFIG_SPLIT_PMD_PTLOCKS)
 diff --git a/include/linux/pgtable.h b/include/linux/pgtable.h
-index 5811c288ff47..014e2b397921 100644
+index 5a4d13ce40f4..448acb1269b4 100644
 --- a/include/linux/pgtable.h
 +++ b/include/linux/pgtable.h
 @@ -131,14 +131,14 @@ static inline void pud_init(void *addr)
@@ -501,10 +501,10 @@ index 5811c288ff47..014e2b397921 100644
  		return 1;
  	}
 diff --git a/mm/filemap.c b/mm/filemap.c
-index 398bbdb1683b..8d8ea13d8771 100644
+index 5895c9a7bd4c..b98438b83932 100644
 --- a/mm/filemap.c
 +++ b/mm/filemap.c
-@@ -3725,13 +3725,13 @@ static bool filemap_map_pmd(struct vm_fault *vmf, struct folio *folio,
+@@ -3743,13 +3743,13 @@ static bool filemap_map_pmd(struct vm_fault *vmf, struct folio *folio,
  	struct mm_struct *mm = vmf->vma->vm_mm;
  
  	/* Huge page is mapped? No need to proceed. */
@@ -520,7 +520,7 @@ index 398bbdb1683b..8d8ea13d8771 100644
  		struct page *page = folio_file_page(folio, start);
  		vm_fault_t ret = do_set_pmd(vmf, folio, page);
  		if (!ret) {
-@@ -3741,7 +3741,7 @@ static bool filemap_map_pmd(struct vm_fault *vmf, struct folio *folio,
+@@ -3759,7 +3759,7 @@ static bool filemap_map_pmd(struct vm_fault *vmf, struct folio *folio,
  		}
  	}
  
@@ -530,7 +530,7 @@ index 398bbdb1683b..8d8ea13d8771 100644
  
  	return false;
 diff --git a/mm/gup.c b/mm/gup.c
-index cc5e7528487a..014a4a43adb5 100644
+index 7605da0e06d8..a538a6d4fa94 100644
 --- a/mm/gup.c
 +++ b/mm/gup.c
 @@ -662,7 +662,7 @@ static struct page *follow_huge_pud(struct vm_area_struct *vma,
@@ -609,10 +609,10 @@ index cc5e7528487a..014a4a43adb5 100644
  	pte = pte_offset_map(pmd, address);
  	if (!pte)
 diff --git a/mm/huge_memory.c b/mm/huge_memory.c
-index 15946bc5b142..cd804aeaad54 100644
+index 52a5f8582053..ffd58c1eb8ae 100644
 --- a/mm/huge_memory.c
 +++ b/mm/huge_memory.c
-@@ -1440,7 +1440,7 @@ static vm_fault_t __do_huge_pmd_anonymous_page(struct vm_fault *vmf)
+@@ -1439,7 +1439,7 @@ static vm_fault_t __do_huge_pmd_anonymous_page(struct vm_fault *vmf)
  	}
  
  	vmf->ptl = pmd_lock(vma->vm_mm, vmf->pmd);
@@ -621,7 +621,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		goto unlock_release;
  	} else {
  		ret = check_stable_address_space(vma->vm_mm);
-@@ -1488,7 +1488,7 @@ vm_fault_t do_huge_pmd_device_private(struct vm_fault *vmf)
+@@ -1487,7 +1487,7 @@ vm_fault_t do_huge_pmd_device_private(struct vm_fault *vmf)
  	}
  
  	ptl = pmd_lock(vma->vm_mm, vmf->pmd);
@@ -660,7 +660,7 @@ index 15946bc5b142..cd804aeaad54 100644
  			entry = maybe_pmd_mkwrite(pmd_mkdirty(entry), vma);
  			if (pmdp_set_access_flags(vma, addr, pmd, entry, 1))
  				update_mmu_cache_pmd(vma, addr, pmd);
-@@ -1773,14 +1773,14 @@ static vm_fault_t insert_pud(struct vm_area_struct *vma, unsigned long addr,
+@@ -1776,14 +1776,14 @@ static vm_fault_t insert_pud(struct vm_area_struct *vma, unsigned long addr,
  		return VM_FAULT_SIGBUS;
  
  	ptl = pud_lock(mm, pud);
@@ -678,7 +678,7 @@ index 15946bc5b142..cd804aeaad54 100644
  			entry = maybe_pud_mkwrite(pud_mkdirty(entry), vma);
  			if (pudp_set_access_flags(vma, addr, pud, entry, 1))
  				update_mmu_cache_pud(vma, addr, pud);
-@@ -1889,7 +1889,7 @@ bool touch_pmd(struct vm_area_struct *vma, unsigned long addr,
+@@ -1892,7 +1892,7 @@ bool touch_pmd(struct vm_area_struct *vma, unsigned long addr,
  {
  	pmd_t entry;
  
@@ -687,7 +687,7 @@ index 15946bc5b142..cd804aeaad54 100644
  	if (write)
  		entry = pmd_mkdirty(entry);
  	if (pmdp_set_access_flags(vma, addr & HPAGE_PMD_MASK,
-@@ -2000,7 +2000,7 @@ int copy_huge_pmd(struct mm_struct *dst_mm, struct mm_struct *src_mm,
+@@ -2003,7 +2003,7 @@ int copy_huge_pmd(struct mm_struct *dst_mm, struct mm_struct *src_mm,
  	spin_lock_nested(src_ptl, SINGLE_DEPTH_NESTING);
  
  	ret = -EAGAIN;
@@ -696,7 +696,7 @@ index 15946bc5b142..cd804aeaad54 100644
  
  	if (unlikely(thp_migration_supported() &&
  		     pmd_is_valid_softleaf(pmd))) {
-@@ -2075,7 +2075,7 @@ void touch_pud(struct vm_area_struct *vma, unsigned long addr,
+@@ -2078,7 +2078,7 @@ void touch_pud(struct vm_area_struct *vma, unsigned long addr,
  {
  	pud_t _pud;
  
@@ -705,7 +705,7 @@ index 15946bc5b142..cd804aeaad54 100644
  	if (write)
  		_pud = pud_mkdirty(_pud);
  	if (pudp_set_access_flags(vma, addr & HPAGE_PUD_MASK,
-@@ -2098,7 +2098,7 @@ int copy_huge_pud(struct vm_area_struct *dst_vma, struct vm_area_struct *src_vma
+@@ -2101,7 +2101,7 @@ int copy_huge_pud(struct vm_area_struct *dst_vma, struct vm_area_struct *src_vma
  	spin_lock_nested(src_ptl, SINGLE_DEPTH_NESTING);
  
  	ret = -EAGAIN;
@@ -714,7 +714,7 @@ index 15946bc5b142..cd804aeaad54 100644
  	if (unlikely(!pud_trans_huge(pud)))
  		goto out_unlock;
  
-@@ -2142,7 +2142,7 @@ void huge_pud_set_accessed(struct vm_fault *vmf, pud_t orig_pud)
+@@ -2145,7 +2145,7 @@ void huge_pud_set_accessed(struct vm_fault *vmf, pud_t orig_pud)
  	bool write = vmf->flags & FAULT_FLAG_WRITE;
  
  	vmf->ptl = pud_lock(vmf->vma->vm_mm, vmf->pud);
@@ -723,7 +723,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		goto unlock;
  
  	touch_pud(vmf->vma, vmf->address, vmf->pud, write);
-@@ -2155,7 +2155,7 @@ bool huge_pmd_set_accessed(struct vm_fault *vmf)
+@@ -2158,7 +2158,7 @@ bool huge_pmd_set_accessed(struct vm_fault *vmf)
  {
  	bool write = vmf->flags & FAULT_FLAG_WRITE;
  
@@ -732,7 +732,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		return false;
  
  	return touch_pmd(vmf->vma, vmf->address, vmf->pmd, write);
-@@ -2217,7 +2217,7 @@ vm_fault_t do_huge_pmd_wp_page(struct vm_fault *vmf)
+@@ -2220,7 +2220,7 @@ vm_fault_t do_huge_pmd_wp_page(struct vm_fault *vmf)
  
  	spin_lock(vmf->ptl);
  
@@ -741,7 +741,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		spin_unlock(vmf->ptl);
  		return 0;
  	}
-@@ -2235,7 +2235,7 @@ vm_fault_t do_huge_pmd_wp_page(struct vm_fault *vmf)
+@@ -2238,7 +2238,7 @@ vm_fault_t do_huge_pmd_wp_page(struct vm_fault *vmf)
  		spin_unlock(vmf->ptl);
  		folio_lock(folio);
  		spin_lock(vmf->ptl);
@@ -750,7 +750,7 @@ index 15946bc5b142..cd804aeaad54 100644
  			spin_unlock(vmf->ptl);
  			folio_unlock(folio);
  			folio_put(folio);
-@@ -2442,7 +2442,7 @@ bool madvise_free_huge_pmd(struct mmu_gather *tlb, struct vm_area_struct *vma,
+@@ -2445,7 +2445,7 @@ bool madvise_free_huge_pmd(struct mmu_gather *tlb, struct vm_area_struct *vma,
  	if (!ptl)
  		goto out_unlocked;
  
@@ -759,7 +759,7 @@ index 15946bc5b142..cd804aeaad54 100644
  	if (is_huge_zero_pmd(orig_pmd))
  		goto out;
  
-@@ -2688,8 +2688,8 @@ bool move_huge_pmd(struct vm_area_struct *vma, unsigned long old_addr,
+@@ -2679,8 +2679,8 @@ bool move_huge_pmd(struct vm_area_struct *vma, unsigned long old_addr,
  	 * should have released it; but move_page_tables() might have already
  	 * inserted a page table, if racing against shmem/file collapse.
  	 */
@@ -770,7 +770,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		return false;
  	}
  
-@@ -2697,11 +2697,11 @@ bool move_huge_pmd(struct vm_area_struct *vma, unsigned long old_addr,
+@@ -2688,11 +2688,11 @@ bool move_huge_pmd(struct vm_area_struct *vma, unsigned long old_addr,
  	new_ptl = pmd_lockptr(mm, new_pmd);
  
  	double_pt_lock(old_ptl, new_ptl);
@@ -784,7 +784,7 @@ index 15946bc5b142..cd804aeaad54 100644
  
  		if (pmd_move_must_withdraw(new_ptl, old_ptl, vma)) {
  			pgtable_t pgtable;
-@@ -2736,10 +2736,10 @@ static void change_non_present_huge_pmd(struct mm_struct *mm,
+@@ -2728,10 +2728,10 @@ static void change_non_present_huge_pmd(struct mm_struct *mm,
  		unsigned long addr, pmd_t *pmd, bool uffd_prot,
  		bool uffd_prot_resolve)
  {
@@ -797,7 +797,7 @@ index 15946bc5b142..cd804aeaad54 100644
  	if (softleaf_is_migration_write(entry)) {
  		const struct folio *folio = softleaf_to_folio(entry);
  
-@@ -2752,22 +2752,22 @@ static void change_non_present_huge_pmd(struct mm_struct *mm,
+@@ -2744,22 +2744,22 @@ static void change_non_present_huge_pmd(struct mm_struct *mm,
  		else
  			entry = make_readable_migration_entry(swp_offset(entry));
  		newpmd = softleaf_to_pmd(entry);
@@ -824,7 +824,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		set_pmd_at(mm, addr, pmd, newpmd);
  }
  
-@@ -2800,16 +2800,16 @@ int change_huge_pmd(struct mmu_gather *tlb, struct vm_area_struct *vma,
+@@ -2792,16 +2792,16 @@ int change_huge_pmd(struct mmu_gather *tlb, struct vm_area_struct *vma,
  	if (!ptl)
  		return 0;
  
@@ -844,7 +844,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		goto unlock;
  
  	if (prot_numa) {
-@@ -2819,10 +2819,10 @@ int change_huge_pmd(struct mmu_gather *tlb, struct vm_area_struct *vma,
+@@ -2811,10 +2811,10 @@ int change_huge_pmd(struct mmu_gather *tlb, struct vm_area_struct *vma,
  		 * data is likely to be read-cached on the local CPU and
  		 * local/remote hits to the zero page are not interesting.
  		 */
@@ -857,7 +857,7 @@ index 15946bc5b142..cd804aeaad54 100644
  					     vma_is_single_threaded_private(vma)))
  			goto unlock;
  	}
-@@ -2946,7 +2946,7 @@ int move_pages_huge_pmd(struct mm_struct *mm, pmd_t *dst_pmd, pmd_t *src_pmd, pm
+@@ -2938,7 +2938,7 @@ int move_pages_huge_pmd(struct mm_struct *mm, pmd_t *dst_pmd, pmd_t *src_pmd, pm
  	struct mmu_notifier_range range;
  	int err = 0;
  
@@ -866,7 +866,7 @@ index 15946bc5b142..cd804aeaad54 100644
  	src_ptl = pmd_lockptr(mm, src_pmd);
  
  	lockdep_assert_held(src_ptl);
-@@ -2994,8 +2994,8 @@ int move_pages_huge_pmd(struct mm_struct *mm, pmd_t *dst_pmd, pmd_t *src_pmd, pm
+@@ -2986,8 +2986,8 @@ int move_pages_huge_pmd(struct mm_struct *mm, pmd_t *dst_pmd, pmd_t *src_pmd, pm
  
  	dst_ptl = pmd_lockptr(mm, dst_pmd);
  	double_pt_lock(src_ptl, dst_ptl);
@@ -877,7 +877,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		err = -EAGAIN;
  		goto unlock_ptls;
  	}
-@@ -3065,7 +3065,7 @@ spinlock_t *__pmd_trans_huge_lock(pmd_t *pmd, struct vm_area_struct *vma)
+@@ -3057,7 +3057,7 @@ spinlock_t *__pmd_trans_huge_lock(pmd_t *pmd, struct vm_area_struct *vma)
  	spinlock_t *ptl;
  
  	ptl = pmd_lock(vma->vm_mm, pmd);
@@ -886,7 +886,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		return ptl;
  	spin_unlock(ptl);
  	return NULL;
-@@ -3082,7 +3082,7 @@ spinlock_t *__pud_trans_huge_lock(pud_t *pud, struct vm_area_struct *vma)
+@@ -3074,7 +3074,7 @@ spinlock_t *__pud_trans_huge_lock(pud_t *pud, struct vm_area_struct *vma)
  	spinlock_t *ptl;
  
  	ptl = pud_lock(vma->vm_mm, pud);
@@ -895,7 +895,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		return ptl;
  	spin_unlock(ptl);
  	return NULL;
-@@ -3136,7 +3136,7 @@ static void __split_huge_pud_locked(struct vm_area_struct *vma, pud_t *pud,
+@@ -3128,7 +3128,7 @@ static void __split_huge_pud_locked(struct vm_area_struct *vma, pud_t *pud,
  	VM_BUG_ON(haddr & ~HPAGE_PUD_MASK);
  	VM_BUG_ON_VMA(vma->vm_start > haddr, vma);
  	VM_BUG_ON_VMA(vma->vm_end < haddr + HPAGE_PUD_SIZE, vma);
@@ -904,7 +904,7 @@ index 15946bc5b142..cd804aeaad54 100644
  
  	count_vm_event(THP_SPLIT_PUD);
  
-@@ -3169,7 +3169,7 @@ void __split_huge_pud(struct vm_area_struct *vma, pud_t *pud,
+@@ -3161,7 +3161,7 @@ void __split_huge_pud(struct vm_area_struct *vma, pud_t *pud,
  				(address & HPAGE_PUD_MASK) + HPAGE_PUD_SIZE);
  	mmu_notifier_invalidate_range_start(&range);
  	ptl = pud_lock(vma->vm_mm, pud);
@@ -913,7 +913,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		goto out;
  	__split_huge_pud_locked(vma, pud, range.start);
  
-@@ -3248,7 +3248,7 @@ static void __split_huge_pmd_locked(struct vm_area_struct *vma, pmd_t *pmd,
+@@ -3240,7 +3240,7 @@ static void __split_huge_pmd_locked(struct vm_area_struct *vma, pmd_t *pmd,
  	VM_BUG_ON_VMA(vma->vm_start > haddr, vma);
  	VM_BUG_ON_VMA(vma->vm_end < haddr + HPAGE_PMD_SIZE, vma);
  
@@ -922,7 +922,7 @@ index 15946bc5b142..cd804aeaad54 100644
  
  	count_vm_event(THP_SPLIT_PMD);
  
-@@ -3284,7 +3284,7 @@ static void __split_huge_pmd_locked(struct vm_area_struct *vma, pmd_t *pmd,
+@@ -3276,7 +3276,7 @@ static void __split_huge_pmd_locked(struct vm_area_struct *vma, pmd_t *pmd,
  		return;
  	}
  
@@ -931,7 +931,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		/*
  		 * FIXME: Do we want to invalidate secondary mmu by calling
  		 * mmu_notifier_arch_invalidate_secondary_tlbs() see comments below
-@@ -3297,10 +3297,10 @@ static void __split_huge_pmd_locked(struct vm_area_struct *vma, pmd_t *pmd,
+@@ -3289,10 +3289,10 @@ static void __split_huge_pmd_locked(struct vm_area_struct *vma, pmd_t *pmd,
  		return __split_huge_zero_page_pmd(vma, haddr, pmd);
  	}
  
@@ -944,7 +944,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		entry = softleaf_from_pmd(old_pmd);
  		page = softleaf_to_page(entry);
  		folio = page_folio(page);
-@@ -3313,10 +3313,10 @@ static void __split_huge_pmd_locked(struct vm_area_struct *vma, pmd_t *pmd,
+@@ -3305,10 +3305,10 @@ static void __split_huge_pmd_locked(struct vm_area_struct *vma, pmd_t *pmd,
  			anon_exclusive = softleaf_is_migration_read_exclusive(entry);
  		young = softleaf_is_migration_young(entry);
  		dirty = softleaf_is_migration_dirty(entry);
@@ -957,7 +957,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		entry = softleaf_from_pmd(old_pmd);
  		page = softleaf_to_page(entry);
  		folio = page_folio(page);
-@@ -3508,7 +3508,7 @@ static void __split_huge_pmd_locked(struct vm_area_struct *vma, pmd_t *pmd,
+@@ -3500,7 +3500,7 @@ static void __split_huge_pmd_locked(struct vm_area_struct *vma, pmd_t *pmd,
  	}
  	pte_unmap(pte);
  
@@ -966,7 +966,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		folio_remove_rmap_pmd(folio, page, vma);
  	if (freeze)
  		put_page(page);
-@@ -3521,7 +3521,7 @@ void split_huge_pmd_locked(struct vm_area_struct *vma, unsigned long address,
+@@ -3513,7 +3513,7 @@ void split_huge_pmd_locked(struct vm_area_struct *vma, unsigned long address,
  			   pmd_t *pmd, bool freeze)
  {
  	VM_WARN_ON_ONCE(!IS_ALIGNED(address, HPAGE_PMD_SIZE));
@@ -975,7 +975,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		__split_huge_pmd_locked(vma, pmd, address, freeze);
  }
  
-@@ -3597,17 +3597,17 @@ static void split_huge_leaf(struct vm_area_struct *vma,
+@@ -3589,17 +3589,17 @@ static void split_huge_leaf(struct vm_area_struct *vma,
  		return;
  
  	pgd = pgd_offset(vma->vm_mm, address);
@@ -997,7 +997,7 @@ index 15946bc5b142..cd804aeaad54 100644
  		return;
  
  	pmd = pmd_offset(pud, address);
-@@ -3659,7 +3659,7 @@ static bool __discard_anon_folio_pmd_locked(struct vm_area_struct *vma,
+@@ -3661,7 +3661,7 @@ static bool __discard_anon_folio_pmd_locked(struct vm_area_struct *vma,
  {
  	struct mm_struct *mm = vma->vm_mm;
  	int ref_count, map_count;
@@ -1007,10 +1007,10 @@ index 15946bc5b142..cd804aeaad54 100644
  	if (pmd_dirty(orig_pmd))
  		folio_set_dirty(folio);
 diff --git a/mm/hugetlb.c b/mm/hugetlb.c
-index ef626994231e..53d8635c632d 100644
+index df18c24fc2e4..d7a06ab8b326 100644
 --- a/mm/hugetlb.c
 +++ b/mm/hugetlb.c
-@@ -7125,7 +7125,7 @@ pte_t *huge_pmd_share(struct mm_struct *mm, struct vm_area_struct *vma,
+@@ -7168,7 +7168,7 @@ pte_t *huge_pmd_share(struct mm_struct *mm, struct vm_area_struct *vma,
  		goto out;
  
  	spin_lock(&mm->page_table_lock);
@@ -1018,8 +1018,8 @@ index ef626994231e..53d8635c632d 100644
 +	if (pud_none(pudp_get(pud))) {
  		pud_populate(mm, pud,
  				(pmd_t *)((unsigned long)spte & PAGE_MASK));
- 		mm_inc_nr_pmds(mm);
-@@ -7264,7 +7264,7 @@ pte_t *huge_pte_alloc(struct mm_struct *mm, struct vm_area_struct *vma,
+ 		hugetlbfs_pmd_sharing_inc(file_inode(vma->vm_file));
+@@ -7309,7 +7309,7 @@ pte_t *huge_pte_alloc(struct mm_struct *mm, struct vm_area_struct *vma,
  			pte = (pte_t *)pud;
  		} else {
  			BUG_ON(sz != PMD_SIZE);
@@ -1028,7 +1028,7 @@ index ef626994231e..53d8635c632d 100644
  				pte = huge_pmd_share(mm, vma, addr, pud);
  			else
  				pte = (pte_t *)pmd_alloc(mm, pud, addr);
-@@ -7298,17 +7298,17 @@ pte_t *huge_pte_offset(struct mm_struct *mm,
+@@ -7343,17 +7343,17 @@ pte_t *huge_pte_offset(struct mm_struct *mm,
  	pmd_t *pmd;
  
  	pgd = pgd_offset(mm, addr);
@@ -1050,7 +1050,7 @@ index ef626994231e..53d8635c632d 100644
  	/* must have a valid entry and size to go further */
  
 diff --git a/mm/hugetlb_vmemmap.c b/mm/hugetlb_vmemmap.c
-index 8e5981888937..472084204a01 100644
+index 9aa8af5c8856..ec57c185962f 100644
 --- a/mm/hugetlb_vmemmap.c
 +++ b/mm/hugetlb_vmemmap.c
 @@ -73,7 +73,7 @@ static int vmemmap_split_pmd(pmd_t *pmd, struct page *head, unsigned long start,
@@ -1222,10 +1222,10 @@ index d286e0a04543..ee1bb6bfe785 100644
  	pte = pte_offset_kernel(pmd, addr);
  	return !pte_none(ptep_get(pte));
 diff --git a/mm/khugepaged.c b/mm/khugepaged.c
-index 2c451aa0a14a..725532000af4 100644
+index 964f78c3856b..a6d1cc4ef2bd 100644
 --- a/mm/khugepaged.c
 +++ b/mm/khugepaged.c
-@@ -1395,7 +1395,7 @@ static enum scan_result collapse_huge_page(struct mm_struct *mm, unsigned long s
+@@ -1371,7 +1371,7 @@ static enum scan_result collapse_huge_page(struct mm_struct *mm,
  
  	if (unlikely(result != SCAN_SUCCEED)) {
  		spin_lock(pmd_ptl);
@@ -1234,20 +1234,20 @@ index 2c451aa0a14a..725532000af4 100644
  		/*
  		 * We can only use set_pmd_at() when establishing
  		 * hugepmds and never for establishing regular pmds that
-@@ -1431,7 +1431,7 @@ static enum scan_result collapse_huge_page(struct mm_struct *mm, unsigned long s
+@@ -1407,7 +1407,7 @@ static enum scan_result collapse_huge_page(struct mm_struct *mm,
  	 */
  	__folio_mark_uptodate(folio);
  	spin_lock(pmd_ptl);
 -	VM_WARN_ON_ONCE(!pmd_none(*pmd));
 +	VM_WARN_ON_ONCE(!pmd_none(pmdp_get(pmd)));
  	if (is_pmd_order(order)) {
- 		pgtable = pmd_pgtable(_pmd);
  		pgtable_trans_huge_deposit(mm, pmd, pgtable);
+ 		pgtable = NULL;
 diff --git a/mm/ksm.c b/mm/ksm.c
-index a554e5c0ed07..d6105cc98064 100644
+index d24b129932bf..0562dd4f7004 100644
 --- a/mm/ksm.c
 +++ b/mm/ksm.c
-@@ -1373,7 +1373,7 @@ static int write_protect_page(struct vm_area_struct *vma, struct folio *folio,
+@@ -1374,7 +1374,7 @@ static int write_protect_page(struct vm_area_struct *vma, struct folio *folio,
  
  		set_pte_at(mm, pvmw.address, pvmw.pte, entry);
  	}
@@ -1257,10 +1257,10 @@ index a554e5c0ed07..d6105cc98064 100644
  
  out_unlock:
 diff --git a/mm/madvise.c b/mm/madvise.c
-index 302bf7fbd495..5daa9848c0b2 100644
+index ebb4ce7daf6c..ad519d29fb2a 100644
 --- a/mm/madvise.c
 +++ b/mm/madvise.c
-@@ -383,7 +383,7 @@ static int madvise_cold_or_pageout_pte_range(pmd_t *pmd,
+@@ -384,7 +384,7 @@ static int madvise_cold_or_pageout_pte_range(pmd_t *pmd,
  					!can_do_file_pageout(vma);
  
  #ifdef CONFIG_TRANSPARENT_HUGEPAGE
@@ -1269,7 +1269,7 @@ index 302bf7fbd495..5daa9848c0b2 100644
  		pmd_t orig_pmd;
  		unsigned long next = pmd_addr_end(addr, end);
  
-@@ -392,7 +392,7 @@ static int madvise_cold_or_pageout_pte_range(pmd_t *pmd,
+@@ -393,7 +393,7 @@ static int madvise_cold_or_pageout_pte_range(pmd_t *pmd,
  		if (!ptl)
  			return 0;
  
@@ -1278,7 +1278,7 @@ index 302bf7fbd495..5daa9848c0b2 100644
  		if (unlikely(!pmd_present(orig_pmd))) {
  			VM_WARN_ON_ONCE(!pmd_is_migration_entry(orig_pmd) &&
  					!pmd_is_device_private_entry(orig_pmd));
-@@ -708,7 +708,7 @@ static int madvise_free_pte_range(pmd_t *pmd, unsigned long addr,
+@@ -709,7 +709,7 @@ static int madvise_free_pte_range(pmd_t *pmd, unsigned long addr,
  	int nr, max_nr;
  
  	next = pmd_addr_end(addr, end);
@@ -1287,7 +1287,7 @@ index 302bf7fbd495..5daa9848c0b2 100644
  		if (madvise_free_huge_pmd(tlb, vma, pmd, addr, next))
  			return 0;
  
-@@ -1129,7 +1129,7 @@ static int guard_install_set_pte(unsigned long addr, unsigned long next,
+@@ -1136,7 +1136,7 @@ static int guard_install_set_pte(unsigned long addr, unsigned long next,
  	unsigned long *nr_pages = (unsigned long *)walk->private;
  
  	/* Simply install a PTE marker, this causes segfault on access. */
@@ -1297,10 +1297,10 @@ index 302bf7fbd495..5daa9848c0b2 100644
  
  	return 0;
 diff --git a/mm/memory-failure.c b/mm/memory-failure.c
-index e0b31a7314e5..5d8d229c1022 100644
+index b215312f261b..cd6e27f3fdff 100644
 --- a/mm/memory-failure.c
 +++ b/mm/memory-failure.c
-@@ -347,20 +347,20 @@ static unsigned long dev_pagemap_mapping_shift(struct vm_area_struct *vma,
+@@ -387,20 +387,20 @@ static unsigned long dev_pagemap_mapping_shift(struct vm_area_struct *vma,
  
  	VM_BUG_ON_VMA(address == -EFAULT, vma);
  	pgd = pgd_offset(vma->vm_mm, address);
@@ -1327,7 +1327,7 @@ index e0b31a7314e5..5d8d229c1022 100644
  		return PMD_SHIFT;
  	pte = pte_offset_map(pmd, address);
  	if (!pte)
-@@ -715,7 +715,7 @@ static int check_hwpoisoned_entry(pte_t pte, unsigned long addr, short shift,
+@@ -755,7 +755,7 @@ static int check_hwpoisoned_entry(pte_t pte, unsigned long addr, short shift,
  static int check_hwpoisoned_pmd_entry(pmd_t *pmdp, unsigned long addr,
  				      struct hwpoison_walk *hwp)
  {
@@ -1337,7 +1337,7 @@ index e0b31a7314e5..5d8d229c1022 100644
  	unsigned long hwpoison_vaddr;
  
 diff --git a/mm/memory.c b/mm/memory.c
-index 082cbf844437..5c6333bf7c60 100644
+index 7d09749c2676..76b3f7ce0f21 100644
 --- a/mm/memory.c
 +++ b/mm/memory.c
 @@ -176,7 +176,7 @@ void mm_trace_rss_stat(struct mm_struct *mm, int member)
@@ -1367,7 +1367,7 @@ index 082cbf844437..5c6333bf7c60 100644
  		smp_wmb(); /* See comment in pmd_install() */
  		pmd_populate_kernel(&init_mm, pmd, new);
  		new = NULL;
-@@ -575,9 +575,9 @@ static void __print_bad_page_map_pgtable(struct mm_struct *mm, unsigned long add
+@@ -538,9 +538,9 @@ static void __print_bad_page_map_pgtable(struct mm_struct *mm, unsigned long add
  	 * see locking requirements for print_bad_page_map().
  	 */
  	pgdp = pgd_offset(mm, addr);
@@ -1379,7 +1379,7 @@ index 082cbf844437..5c6333bf7c60 100644
  		pr_alert("pgd:%s\n", pgd_str);
  		return;
  	}
-@@ -1490,7 +1490,7 @@ copy_pmd_range(struct vm_area_struct *dst_vma, struct vm_area_struct *src_vma,
+@@ -1453,7 +1453,7 @@ copy_pmd_range(struct vm_area_struct *dst_vma, struct vm_area_struct *src_vma,
  	src_pmd = pmd_offset(src_pud, addr);
  	do {
  		next = pmd_addr_end(addr, end);
@@ -1388,7 +1388,7 @@ index 082cbf844437..5c6333bf7c60 100644
  			int err;
  
  			VM_BUG_ON_VMA(next-addr != HPAGE_PMD_SIZE, src_vma);
-@@ -1526,7 +1526,7 @@ copy_pud_range(struct vm_area_struct *dst_vma, struct vm_area_struct *src_vma,
+@@ -1489,7 +1489,7 @@ copy_pud_range(struct vm_area_struct *dst_vma, struct vm_area_struct *src_vma,
  	src_pud = pud_offset(src_p4d, addr);
  	do {
  		next = pud_addr_end(addr, end);
@@ -1397,7 +1397,7 @@ index 082cbf844437..5c6333bf7c60 100644
  			int err;
  
  			VM_BUG_ON_VMA(next-addr != HPAGE_PUD_SIZE, src_vma);
-@@ -2149,7 +2149,7 @@ static inline unsigned long zap_pmd_range(struct mmu_gather *tlb,
+@@ -2112,7 +2112,7 @@ static inline unsigned long zap_pmd_range(struct mmu_gather *tlb,
  	pmd = pmd_offset(pud, addr);
  	do {
  		next = pmd_addr_end(addr, end);
@@ -1406,7 +1406,7 @@ index 082cbf844437..5c6333bf7c60 100644
  			if (next - addr != HPAGE_PMD_SIZE)
  				__split_huge_pmd(vma, pmd, addr, false);
  			else if (zap_huge_pmd(tlb, vma, pmd, addr)) {
-@@ -2157,12 +2157,12 @@ static inline unsigned long zap_pmd_range(struct mmu_gather *tlb,
+@@ -2120,12 +2120,12 @@ static inline unsigned long zap_pmd_range(struct mmu_gather *tlb,
  				continue;
  			}
  			/* We already synchronized with concurrent zapping. */
@@ -1421,7 +1421,7 @@ index 082cbf844437..5c6333bf7c60 100644
  			if (details && details->single_folio)
  				sync_with_folio_pmd_zap(tlb->mm, pmd);
  			addr = next;
-@@ -2187,7 +2187,7 @@ static inline unsigned long zap_pud_range(struct mmu_gather *tlb,
+@@ -2150,7 +2150,7 @@ static inline unsigned long zap_pud_range(struct mmu_gather *tlb,
  	pud = pud_offset(p4d, addr);
  	do {
  		next = pud_addr_end(addr, end);
@@ -1430,7 +1430,7 @@ index 082cbf844437..5c6333bf7c60 100644
  			if (next - addr != HPAGE_PUD_SIZE)
  				split_huge_pud(vma, pud, addr);
  			else if (zap_huge_pud(tlb, vma, pud, addr))
-@@ -2437,7 +2437,7 @@ static pmd_t *walk_to_pmd(struct mm_struct *mm, unsigned long addr)
+@@ -2401,7 +2401,7 @@ static pmd_t *walk_to_pmd(struct mm_struct *mm, unsigned long addr)
  	if (!pmd)
  		return NULL;
  
@@ -1439,7 +1439,7 @@ index 082cbf844437..5c6333bf7c60 100644
  	return pmd;
  }
  
-@@ -3099,7 +3099,7 @@ static inline int remap_pmd_range(struct mm_struct *mm, pud_t *pud,
+@@ -3162,7 +3162,7 @@ static inline int remap_pmd_range(struct mm_struct *mm, pud_t *pud,
  	pmd = pmd_alloc(mm, pud, addr);
  	if (!pmd)
  		return -ENOMEM;
@@ -1448,7 +1448,7 @@ index 082cbf844437..5c6333bf7c60 100644
  	do {
  		next = pmd_addr_end(addr, end);
  		err = remap_pte_range(mm, pmd, addr, next,
-@@ -3513,7 +3513,7 @@ static int apply_to_pmd_range(struct mm_struct *mm, pud_t *pud,
+@@ -3576,7 +3576,7 @@ static int apply_to_pmd_range(struct mm_struct *mm, pud_t *pud,
  	unsigned long next;
  	int err = 0;
  
@@ -1457,7 +1457,7 @@ index 082cbf844437..5c6333bf7c60 100644
  
  	if (create) {
  		pmd = pmd_alloc_track(mm, pud, addr, mask);
-@@ -3524,11 +3524,11 @@ static int apply_to_pmd_range(struct mm_struct *mm, pud_t *pud,
+@@ -3587,11 +3587,11 @@ static int apply_to_pmd_range(struct mm_struct *mm, pud_t *pud,
  	}
  	do {
  		next = pmd_addr_end(addr, end);
@@ -1472,7 +1472,7 @@ index 082cbf844437..5c6333bf7c60 100644
  			if (!create)
  				continue;
  			pmd_clear_bad(pmd);
-@@ -3560,11 +3560,11 @@ static int apply_to_pud_range(struct mm_struct *mm, p4d_t *p4d,
+@@ -3623,11 +3623,11 @@ static int apply_to_pud_range(struct mm_struct *mm, p4d_t *p4d,
  	}
  	do {
  		next = pud_addr_end(addr, end);
@@ -1487,7 +1487,7 @@ index 082cbf844437..5c6333bf7c60 100644
  			if (!create)
  				continue;
  			pud_clear_bad(pud);
-@@ -3596,11 +3596,11 @@ static int apply_to_p4d_range(struct mm_struct *mm, pgd_t *pgd,
+@@ -3659,11 +3659,11 @@ static int apply_to_p4d_range(struct mm_struct *mm, pgd_t *pgd,
  	}
  	do {
  		next = p4d_addr_end(addr, end);
@@ -1502,7 +1502,7 @@ index 082cbf844437..5c6333bf7c60 100644
  			if (!create)
  				continue;
  			p4d_clear_bad(p4d);
-@@ -3630,13 +3630,13 @@ static int __apply_to_page_range(struct mm_struct *mm, unsigned long addr,
+@@ -3693,13 +3693,13 @@ static int __apply_to_page_range(struct mm_struct *mm, unsigned long addr,
  	pgd = pgd_offset(mm, addr);
  	do {
  		next = pgd_addr_end(addr, end);
@@ -1519,7 +1519,7 @@ index 082cbf844437..5c6333bf7c60 100644
  			if (!create)
  				continue;
  			pgd_clear_bad(pgd);
-@@ -5610,7 +5610,7 @@ static vm_fault_t __do_fault(struct vm_fault *vmf)
+@@ -5679,7 +5679,7 @@ static vm_fault_t __do_fault(struct vm_fault *vmf)
  	 *				folio_unlock(B)
  	 *				# flush A, B to clear the writeback
  	 */
@@ -1528,7 +1528,7 @@ index 082cbf844437..5c6333bf7c60 100644
  		vmf->prealloc_pte = pte_alloc_one(vma->vm_mm);
  		if (!vmf->prealloc_pte)
  			return VM_FAULT_OOM;
-@@ -5708,7 +5708,7 @@ vm_fault_t do_set_pmd(struct vm_fault *vmf, struct folio *folio, struct page *pa
+@@ -5777,7 +5777,7 @@ vm_fault_t do_set_pmd(struct vm_fault *vmf, struct folio *folio, struct page *pa
  	}
  
  	vmf->ptl = pmd_lock(vma->vm_mm, vmf->pmd);
@@ -1537,7 +1537,7 @@ index 082cbf844437..5c6333bf7c60 100644
  		goto out;
  
  	flush_icache_pages(vma, page, HPAGE_PMD_NR);
-@@ -5869,7 +5869,7 @@ vm_fault_t finish_fault(struct vm_fault *vmf)
+@@ -5938,7 +5938,7 @@ vm_fault_t finish_fault(struct vm_fault *vmf)
  			file_end < folio_next_index(folio);
  	}
  
@@ -1546,7 +1546,7 @@ index 082cbf844437..5c6333bf7c60 100644
  		if (!needs_fallback && folio_test_pmd_mappable(folio)) {
  			ret = do_set_pmd(vmf, folio, page);
  			if (ret != VM_FAULT_FALLBACK)
-@@ -6018,7 +6018,7 @@ static vm_fault_t do_fault_around(struct vm_fault *vmf)
+@@ -6087,7 +6087,7 @@ static vm_fault_t do_fault_around(struct vm_fault *vmf)
  	to_pte = min3(from_pte + nr_pages, (pgoff_t)PTRS_PER_PTE,
  		      pte_off + vma_pages(vmf->vma) - vma_off) - 1;
  
@@ -1555,7 +1555,7 @@ index 082cbf844437..5c6333bf7c60 100644
  		vmf->prealloc_pte = pte_alloc_one(vmf->vma->vm_mm);
  		if (!vmf->prealloc_pte)
  			return VM_FAULT_OOM;
-@@ -6580,7 +6580,7 @@ static vm_fault_t handle_pte_fault(struct vm_fault *vmf)
+@@ -6649,7 +6649,7 @@ static vm_fault_t handle_pte_fault(struct vm_fault *vmf)
  {
  	pte_t entry;
  
@@ -1564,7 +1564,7 @@ index 082cbf844437..5c6333bf7c60 100644
  		/*
  		 * Leave __pte_alloc() until later: because vm_ops->fault may
  		 * want to allocate huge page, and if we expose page table
-@@ -6695,13 +6695,13 @@ static vm_fault_t __handle_mm_fault(struct vm_area_struct *vma,
+@@ -6764,13 +6764,13 @@ static vm_fault_t __handle_mm_fault(struct vm_area_struct *vma,
  	if (!vmf.pud)
  		return VM_FAULT_OOM;
  retry_pud:
@@ -1580,7 +1580,7 @@ index 082cbf844437..5c6333bf7c60 100644
  
  		barrier();
  		if (pud_trans_huge(orig_pud)) {
-@@ -6729,7 +6729,7 @@ static vm_fault_t __handle_mm_fault(struct vm_area_struct *vma,
+@@ -6798,7 +6798,7 @@ static vm_fault_t __handle_mm_fault(struct vm_area_struct *vma,
  	if (pud_trans_unstable(vmf.pud))
  		goto retry_pud;
  
@@ -1589,7 +1589,7 @@ index 082cbf844437..5c6333bf7c60 100644
  	    thp_vma_allowable_order(vma, vm_flags, TVA_PAGEFAULT, PMD_ORDER)) {
  		ret = create_huge_pmd(&vmf);
  		if (ret & VM_FAULT_FALLBACK)
-@@ -6989,7 +6989,7 @@ int __p4d_alloc(struct mm_struct *mm, pgd_t *pgd, unsigned long address)
+@@ -7056,7 +7056,7 @@ int __p4d_alloc(struct mm_struct *mm, pgd_t *pgd, unsigned long address)
  		return -ENOMEM;
  
  	spin_lock(&mm->page_table_lock);
@@ -1598,7 +1598,7 @@ index 082cbf844437..5c6333bf7c60 100644
  		p4d_free(mm, new);
  	} else {
  		smp_wmb(); /* See comment in pmd_install() */
-@@ -7012,7 +7012,7 @@ int __pud_alloc(struct mm_struct *mm, p4d_t *p4d, unsigned long address)
+@@ -7079,7 +7079,7 @@ int __pud_alloc(struct mm_struct *mm, p4d_t *p4d, unsigned long address)
  		return -ENOMEM;
  
  	spin_lock(&mm->page_table_lock);
@@ -1607,7 +1607,7 @@ index 082cbf844437..5c6333bf7c60 100644
  		mm_inc_nr_puds(mm);
  		smp_wmb(); /* See comment in pmd_install() */
  		p4d_populate(mm, p4d, new);
-@@ -7036,7 +7036,7 @@ int __pmd_alloc(struct mm_struct *mm, pud_t *pud, unsigned long address)
+@@ -7103,7 +7103,7 @@ int __pmd_alloc(struct mm_struct *mm, pud_t *pud, unsigned long address)
  		return -ENOMEM;
  
  	ptl = pud_lock(mm, pud);
@@ -1616,7 +1616,7 @@ index 082cbf844437..5c6333bf7c60 100644
  		mm_inc_nr_pmds(mm);
  		smp_wmb(); /* See comment in pmd_install() */
  		pud_populate(mm, pud, new);
-@@ -7129,7 +7129,7 @@ int follow_pfnmap_start(struct follow_pfnmap_args *args)
+@@ -7196,7 +7196,7 @@ int follow_pfnmap_start(struct follow_pfnmap_args *args)
  		goto out;
  retry:
  	pgdp = pgd_offset(mm, address);
@@ -1626,7 +1626,7 @@ index 082cbf844437..5c6333bf7c60 100644
  
  	p4dp = p4d_offset(pgdp, address);
 diff --git a/mm/migrate.c b/mm/migrate.c
-index d4520a97804d..95e7d3912cdb 100644
+index 7841968dd1f5..bca143094a47 100644
 --- a/mm/migrate.c
 +++ b/mm/migrate.c
 @@ -574,9 +574,9 @@ void pmd_migration_entry_wait(struct mm_struct *mm, pmd_t *pmd)
@@ -1642,7 +1642,7 @@ index d4520a97804d..95e7d3912cdb 100644
  unlock:
  	spin_unlock(ptl);
 diff --git a/mm/migrate_device.c b/mm/migrate_device.c
-index d667d11b84b7..787a3cac8ffe 100644
+index b4660eeb975a..705e8097bc9b 100644
 --- a/mm/migrate_device.c
 +++ b/mm/migrate_device.c
 @@ -127,26 +127,26 @@ static int migrate_vma_collect_huge_pmd(pmd_t *pmdp, unsigned long start,
@@ -1687,7 +1687,7 @@ index d667d11b84b7..787a3cac8ffe 100644
  		int ret = migrate_vma_collect_huge_pmd(pmdp, addr, end, walk, fault_folio);
  
  		if (ret == -EAGAIN)
-@@ -886,9 +886,9 @@ static int migrate_vma_insert_huge_pmd_page(struct migrate_vma *migrate,
+@@ -888,9 +888,9 @@ static int migrate_vma_insert_huge_pmd_page(struct migrate_vma *migrate,
  	if (userfaultfd_missing(vma))
  		goto unlock_abort;
  
@@ -1699,7 +1699,7 @@ index d667d11b84b7..787a3cac8ffe 100644
  		goto unlock_abort;
  
  	add_mm_counter(vma->vm_mm, MM_ANONPAGES, HPAGE_PMD_NR);
-@@ -1032,12 +1032,12 @@ static void migrate_vma_insert_page(struct migrate_vma *migrate,
+@@ -1034,12 +1034,12 @@ static void migrate_vma_insert_page(struct migrate_vma *migrate,
  		return;
  	}
  
@@ -1717,10 +1717,10 @@ index d667d11b84b7..787a3cac8ffe 100644
  	}
  
 diff --git a/mm/mlock.c b/mm/mlock.c
-index d88683ca2a6f..622878ee4166 100644
+index 1c70a7829394..8b125c47f95c 100644
 --- a/mm/mlock.c
 +++ b/mm/mlock.c
-@@ -361,11 +361,11 @@ static int mlock_pte_range(pmd_t *pmd, unsigned long addr,
+@@ -350,11 +350,11 @@ static int mlock_pte_range(pmd_t *pmd, unsigned long addr,
  
  	ptl = pmd_trans_huge_lock(pmd, vma);
  	if (ptl) {
@@ -1734,9 +1734,9 @@ index d88683ca2a6f..622878ee4166 100644
 +		folio = pmd_folio(pmdp_get(pmd));
  		if (folio_is_zone_device(folio))
  			goto out;
- 		if (vma_test(vma, VMA_LOCKED_BIT))
+ 		if (lock)
 diff --git a/mm/mprotect.c b/mm/mprotect.c
-index e923a3bf4f68..546cfb8b1b7d 100644
+index e18d4e12fc34..76d6f9197f02 100644
 --- a/mm/mprotect.c
 +++ b/mm/mprotect.c
 @@ -523,7 +523,7 @@ static inline long change_pmd_range(struct mmu_gather *tlb,
@@ -1749,7 +1749,7 @@ index e923a3bf4f68..546cfb8b1b7d 100644
  
  		_pmd = pmdp_get_lockless(pmd);
 diff --git a/mm/mremap.c b/mm/mremap.c
-index 23498d0783c4..73491a42e165 100644
+index 70b7264aa6bf..49d7afa6f0d2 100644
 --- a/mm/mremap.c
 +++ b/mm/mremap.c
 @@ -87,7 +87,7 @@ static pud_t *get_old_pud(struct mm_struct *mm, unsigned long addr)
@@ -1885,7 +1885,7 @@ index 23498d0783c4..73491a42e165 100644
  		if (pte_alloc(pmc->new->vm_mm, new_pmd))
  			break;
 diff --git a/mm/page_table_check.c b/mm/page_table_check.c
-index 75818f1bc127..0917f6f72df1 100644
+index 143a918c0bde..3aa6c47a0a16 100644
 --- a/mm/page_table_check.c
 +++ b/mm/page_table_check.c
 @@ -248,7 +248,7 @@ void __page_table_check_pmds_set(struct mm_struct *mm, unsigned long addr,
@@ -1907,10 +1907,10 @@ index 75818f1bc127..0917f6f72df1 100644
  		page_table_check_set(pud_pfn(pud), stride * nr, pud_write(pud));
  }
 diff --git a/mm/page_vma_mapped.c b/mm/page_vma_mapped.c
-index 67c8039e9d28..9e8ae62cd165 100644
+index e6b6170c2f4f..f95f48884ea7 100644
 --- a/mm/page_vma_mapped.c
 +++ b/mm/page_vma_mapped.c
-@@ -226,17 +226,17 @@ bool page_vma_mapped_walk(struct page_vma_mapped_walk *pvmw)
+@@ -233,17 +233,17 @@ bool page_vma_mapped_walk(struct page_vma_mapped_walk *pvmw)
  restart:
  	do {
  		pgd = pgd_offset(mm, pvmw->address);
@@ -1932,7 +1932,7 @@ index 67c8039e9d28..9e8ae62cd165 100644
  			continue;
  		}
 diff --git a/mm/pagewalk.c b/mm/pagewalk.c
-index cc07fcf50e87..a686872cce0d 100644
+index e6493bbe6919..be2cb0b8e578 100644
 --- a/mm/pagewalk.c
 +++ b/mm/pagewalk.c
 @@ -128,7 +128,7 @@ static int walk_pmd_range(pud_t *pud, unsigned long addr, unsigned long end,
@@ -1986,10 +1986,10 @@ index cc07fcf50e87..a686872cce0d 100644
  
  		err = walk_pmd_range(pud, addr, next, walk);
 diff --git a/mm/percpu.c b/mm/percpu.c
-index b0a4aa4e852b..6880e71ad965 100644
+index d7883507dc15..1104311260ac 100644
 --- a/mm/percpu.c
 +++ b/mm/percpu.c
-@@ -3158,25 +3158,25 @@ void __init __weak pcpu_populate_pte(unsigned long addr)
+@@ -3155,25 +3155,25 @@ void __init __weak pcpu_populate_pte(unsigned long addr)
  	pud_t *pud;
  	pmd_t *pmd;
  
@@ -2060,45 +2060,46 @@ index 1a6de1358a21..7da26992713c 100644
  		NULL: pte_offset_kernel(pmd, address))
  
 diff --git a/mm/pgtable-generic.c b/mm/pgtable-generic.c
-index cd227fc05d2d..14784d8a28a3 100644
+index 6e83ce3801b8..07d574130c7c 100644
 --- a/mm/pgtable-generic.c
 +++ b/mm/pgtable-generic.c
-@@ -26,14 +26,14 @@
- 
- void pgd_clear_bad(pgd_t *pgd)
+@@ -28,7 +28,7 @@ void pgd_clear_bad(pgd_t *pgd)
  {
--	pgd_ERROR(*pgd);
-+	pgd_ERROR(pgdp_get(pgd));
+ 	char str[PTVAL_STR_MAX];
+ 
+-	ptval_to_str(str, pgd_val(*pgd));
++	ptval_to_str(str, pgd_val(pgdp_get(pgd)));
+ 	pr_err("bad pgd %s.\n", str);
  	pgd_clear(pgd);
  }
- 
- #ifndef __PAGETABLE_P4D_FOLDED
- void p4d_clear_bad(p4d_t *p4d)
+@@ -38,7 +38,7 @@ void p4d_clear_bad(p4d_t *p4d)
  {
--	p4d_ERROR(*p4d);
-+	p4d_ERROR(p4dp_get(p4d));
+ 	char str[PTVAL_STR_MAX];
+ 
+-	ptval_to_str(str, p4d_val(*p4d));
++	ptval_to_str(str, p4d_val(p4dp_get(p4d)));
+ 	pr_err("bad p4d %s.\n", str);
  	p4d_clear(p4d);
  }
- #endif
-@@ -41,7 +41,7 @@ void p4d_clear_bad(p4d_t *p4d)
- #ifndef __PAGETABLE_PUD_FOLDED
- void pud_clear_bad(pud_t *pud)
+@@ -49,7 +49,7 @@ void pud_clear_bad(pud_t *pud)
  {
--	pud_ERROR(*pud);
-+	pud_ERROR(pudp_get(pud));
+ 	char str[PTVAL_STR_MAX];
+ 
+-	ptval_to_str(str, pud_val(*pud));
++	ptval_to_str(str, pud_val(pudp_get(pud)));
+ 	pr_err("bad pud %s.\n", str);
  	pud_clear(pud);
  }
- #endif
-@@ -53,7 +53,7 @@ void pud_clear_bad(pud_t *pud)
-  */
- void pmd_clear_bad(pmd_t *pmd)
+@@ -64,7 +64,7 @@ void pmd_clear_bad(pmd_t *pmd)
  {
--	pmd_ERROR(*pmd);
-+	pmd_ERROR(pmdp_get(pmd));
+ 	char str[PTVAL_STR_MAX];
+ 
+-	ptval_to_str(str, pmd_val(*pmd));
++	ptval_to_str(str, pmd_val(pmdp_get(pmd)));
+ 	pr_err("bad pmd %s.\n", str);
  	pmd_clear(pmd);
  }
- 
-@@ -113,7 +113,7 @@ int pmdp_set_access_flags(struct vm_area_struct *vma,
+@@ -125,7 +125,7 @@ int pmdp_set_access_flags(struct vm_area_struct *vma,
  			  unsigned long address, pmd_t *pmdp,
  			  pmd_t entry, int dirty)
  {
@@ -2107,7 +2108,7 @@ index cd227fc05d2d..14784d8a28a3 100644
  	VM_BUG_ON(address & ~HPAGE_PMD_MASK);
  	if (changed) {
  		set_pmd_at(vma->vm_mm, address, pmdp, entry);
-@@ -143,7 +143,7 @@ pmd_t pmdp_huge_clear_flush(struct vm_area_struct *vma, unsigned long address,
+@@ -155,7 +155,7 @@ pmd_t pmdp_huge_clear_flush(struct vm_area_struct *vma, unsigned long address,
  {
  	pmd_t pmd;
  	VM_BUG_ON(address & ~HPAGE_PMD_MASK);
@@ -2116,7 +2117,7 @@ index cd227fc05d2d..14784d8a28a3 100644
  	pmd = pmdp_huge_get_and_clear(vma->vm_mm, address, pmdp);
  	flush_pmd_tlb_range(vma, address, address + HPAGE_PMD_SIZE);
  	return pmd;
-@@ -156,7 +156,7 @@ pud_t pudp_huge_clear_flush(struct vm_area_struct *vma, unsigned long address,
+@@ -168,7 +168,7 @@ pud_t pudp_huge_clear_flush(struct vm_area_struct *vma, unsigned long address,
  	pud_t pud;
  
  	VM_BUG_ON(address & ~HPAGE_PUD_MASK);
@@ -2125,7 +2126,7 @@ index cd227fc05d2d..14784d8a28a3 100644
  	pud = pudp_huge_get_and_clear(vma->vm_mm, address, pudp);
  	flush_pud_tlb_range(vma, address, address + HPAGE_PUD_SIZE);
  	return pud;
-@@ -201,8 +201,9 @@ pgtable_t pgtable_trans_huge_withdraw(struct mm_struct *mm, pmd_t *pmdp)
+@@ -213,8 +213,9 @@ pgtable_t pgtable_trans_huge_withdraw(struct mm_struct *mm, pmd_t *pmdp)
  pmd_t pmdp_invalidate(struct vm_area_struct *vma, unsigned long address,
  		     pmd_t *pmdp)
  {
@@ -2137,7 +2138,7 @@ index cd227fc05d2d..14784d8a28a3 100644
  	flush_pmd_tlb_range(vma, address, address + HPAGE_PMD_SIZE);
  	return old;
  }
-@@ -212,7 +213,7 @@ pmd_t pmdp_invalidate(struct vm_area_struct *vma, unsigned long address,
+@@ -224,7 +225,7 @@ pmd_t pmdp_invalidate(struct vm_area_struct *vma, unsigned long address,
  pmd_t pmdp_invalidate_ad(struct vm_area_struct *vma, unsigned long address,
  			 pmd_t *pmdp)
  {
@@ -2146,7 +2147,7 @@ index cd227fc05d2d..14784d8a28a3 100644
  	return pmdp_invalidate(vma, address, pmdp);
  }
  #endif
-@@ -228,7 +229,7 @@ pmd_t pmdp_collapse_flush(struct vm_area_struct *vma, unsigned long address,
+@@ -240,7 +241,7 @@ pmd_t pmdp_collapse_flush(struct vm_area_struct *vma, unsigned long address,
  	pmd_t pmd;
  
  	VM_BUG_ON(address & ~HPAGE_PMD_MASK);
@@ -2156,10 +2157,10 @@ index cd227fc05d2d..14784d8a28a3 100644
  
  	/* collapse entails shooting down ptes not pmd */
 diff --git a/mm/rmap.c b/mm/rmap.c
-index dff1bb4f92bb..73a38ba45f1b 100644
+index 038435994b99..edeab0f89dce 100644
 --- a/mm/rmap.c
 +++ b/mm/rmap.c
-@@ -893,15 +893,15 @@ pmd_t *mm_find_pmd(struct mm_struct *mm, unsigned long address)
+@@ -883,15 +883,15 @@ pmd_t *mm_find_pmd(struct mm_struct *mm, unsigned long address)
  	pmd_t *pmd = NULL;
  
  	pgd = pgd_offset(mm, address);
@@ -2179,10 +2180,10 @@ index dff1bb4f92bb..73a38ba45f1b 100644
  
  	pmd = pmd_offset(pud, address);
 diff --git a/mm/sparse-vmemmap.c b/mm/sparse-vmemmap.c
-index 5a2469fb1838..8f59e9cc8729 100644
+index 5d7e982f94d0..fc2892aabe53 100644
 --- a/mm/sparse-vmemmap.c
 +++ b/mm/sparse-vmemmap.c
-@@ -195,7 +195,7 @@ static void * __meminit vmemmap_alloc_block_zero(unsigned long size, int node)
+@@ -304,7 +304,7 @@ static pte_t * __meminit vmemmap_pte_populate(pmd_t *pmd, unsigned long addr, in
  static pmd_t * __meminit vmemmap_pmd_populate(pud_t *pud, unsigned long addr, int node)
  {
  	pmd_t *pmd = pmd_offset(pud, addr);
@@ -2191,7 +2192,7 @@ index 5a2469fb1838..8f59e9cc8729 100644
  		void *p = vmemmap_alloc_block_zero(PAGE_SIZE, node);
  		if (!p)
  			return NULL;
-@@ -208,7 +208,7 @@ static pmd_t * __meminit vmemmap_pmd_populate(pud_t *pud, unsigned long addr, in
+@@ -317,7 +317,7 @@ static pmd_t * __meminit vmemmap_pmd_populate(pud_t *pud, unsigned long addr, in
  static pud_t * __meminit vmemmap_pud_populate(p4d_t *p4d, unsigned long addr, int node)
  {
  	pud_t *pud = pud_offset(p4d, addr);
@@ -2200,7 +2201,7 @@ index 5a2469fb1838..8f59e9cc8729 100644
  		void *p = vmemmap_alloc_block_zero(PAGE_SIZE, node);
  		if (!p)
  			return NULL;
-@@ -221,7 +221,7 @@ static pud_t * __meminit vmemmap_pud_populate(p4d_t *p4d, unsigned long addr, in
+@@ -330,7 +330,7 @@ static pud_t * __meminit vmemmap_pud_populate(p4d_t *p4d, unsigned long addr, in
  static p4d_t * __meminit vmemmap_p4d_populate(pgd_t *pgd, unsigned long addr, int node)
  {
  	p4d_t *p4d = p4d_offset(pgd, addr);
@@ -2209,7 +2210,7 @@ index 5a2469fb1838..8f59e9cc8729 100644
  		void *p = vmemmap_alloc_block_zero(PAGE_SIZE, node);
  		if (!p)
  			return NULL;
-@@ -234,7 +234,7 @@ static p4d_t * __meminit vmemmap_p4d_populate(pgd_t *pgd, unsigned long addr, in
+@@ -343,7 +343,7 @@ static p4d_t * __meminit vmemmap_p4d_populate(pgd_t *pgd, unsigned long addr, in
  static pgd_t * __meminit vmemmap_pgd_populate(unsigned long addr, int node)
  {
  	pgd_t *pgd = pgd_offset_k(addr);
@@ -2219,10 +2220,10 @@ index 5a2469fb1838..8f59e9cc8729 100644
  		if (!p)
  			return NULL;
 diff --git a/mm/userfaultfd.c b/mm/userfaultfd.c
-index 39bbfe2f5290..947e8bfc1f5d 100644
+index 086eb9f75481..a3b631b6dde4 100644
 --- a/mm/userfaultfd.c
 +++ b/mm/userfaultfd.c
-@@ -1537,8 +1537,8 @@ static long move_pages_ptes(struct mm_struct *mm, pmd_t *dst_pmd, pmd_t *src_pmd
+@@ -1510,8 +1510,8 @@ static long move_pages_ptes(struct mm_struct *mm, pmd_t *dst_pmd, pmd_t *src_pmd
  	}
  
  	/* Sanity checks before the operation */
@@ -2233,7 +2234,7 @@ index 39bbfe2f5290..947e8bfc1f5d 100644
  		ret = -EINVAL;
  		goto out;
  	}
-@@ -2098,8 +2098,8 @@ static ssize_t move_pages(struct userfaultfd_ctx *ctx, unsigned long dst_start,
+@@ -2051,8 +2051,8 @@ static ssize_t move_pages(struct userfaultfd_ctx *ctx, unsigned long dst_start,
  			if (move_splits_huge_pmd(dst_addr, src_addr, src_start + len) ||
  			    !pmd_none(dst_pmdval)) {
  				/* Can be a migration entry */
@@ -2244,7 +2245,7 @@ index 39bbfe2f5290..947e8bfc1f5d 100644
  
  					if (!is_huge_zero_folio(folio) &&
  					    !PageAnonExclusive(&folio->page)) {
-@@ -2122,7 +2122,7 @@ static ssize_t move_pages(struct userfaultfd_ctx *ctx, unsigned long dst_start,
+@@ -2075,7 +2075,7 @@ static ssize_t move_pages(struct userfaultfd_ctx *ctx, unsigned long dst_start,
  		} else {
  			long ret;
  
@@ -2253,7 +2254,7 @@ index 39bbfe2f5290..947e8bfc1f5d 100644
  				if (!(mode & UFFDIO_MOVE_MODE_ALLOW_SRC_HOLES)) {
  					err = -ENOENT;
  					break;
-@@ -2739,13 +2739,13 @@ static inline bool userfaultfd_must_wait(struct userfaultfd_ctx *ctx,
+@@ -2690,13 +2690,13 @@ static inline bool userfaultfd_must_wait(struct userfaultfd_ctx *ctx,
  	assert_fault_locked(vmf);
  
  	pgd = pgd_offset(mm, address);
@@ -2271,7 +2272,7 @@ index 39bbfe2f5290..947e8bfc1f5d 100644
  	pmd = pmd_offset(pud, address);
  again:
 diff --git a/mm/vmalloc.c b/mm/vmalloc.c
-index aa79958d30f7..8cfc3a64e66c 100644
+index 6865ebb6460e..b5d0b39be746 100644
 --- a/mm/vmalloc.c
 +++ b/mm/vmalloc.c
 @@ -160,7 +160,7 @@ static int vmap_try_huge_pmd(pmd_t *pmd, unsigned long addr, unsigned long end,
@@ -2356,9 +2357,9 @@ index aa79958d30f7..8cfc3a64e66c 100644
  			mask |= PGTBL_PGD_MODIFIED;
  		err = vmap_pages_p4d_range(pgd, addr, next, prot, pages, &nr, &mask);
  		if (err)
-@@ -835,35 +836,35 @@ struct page *vmalloc_to_page(const void *vmalloc_addr)
- 	 */
- 	VIRTUAL_BUG_ON(!is_vmalloc_or_module_addr(vmalloc_addr));
+@@ -831,35 +832,35 @@ __always_inline struct page *__vmalloc_to_page(const void *vmalloc_addr)
+ 	pmd_t *pmd;
+ 	pte_t *ptep, pte;
  
 -	if (pgd_none(*pgd))
 +	if (pgd_none(pgdp_get(pgd)))
@@ -2408,19 +2409,19 @@ index aa79958d30f7..8cfc3a64e66c 100644
  
  	ptep = pte_offset_kernel(pmd, addr);
 diff --git a/mm/vmscan.c b/mm/vmscan.c
-index 3a770e87ba53..f884ec22293e 100644
+index a44cdbb30569..a4384352baa4 100644
 --- a/mm/vmscan.c
 +++ b/mm/vmscan.c
-@@ -3643,7 +3643,7 @@ static void walk_pmd_range_locked(pud_t *pud, unsigned long addr, struct vm_area
- 	DEFINE_MAX_SEQ(walk->lruvec);
- 	int gen = lru_gen_from_seq(max_seq);
+@@ -3780,7 +3780,7 @@ static void walk_pmd_range_locked(pud_t *pud, unsigned long addr, struct vm_area
+ 	struct mem_cgroup *memcg = lruvec_memcg(walk->lruvec);
+ 	struct pglist_data *pgdat = lruvec_pgdat(walk->lruvec);
  
 -	VM_WARN_ON_ONCE(pud_leaf(*pud));
 +	VM_WARN_ON_ONCE(pud_leaf(pudp_get(pud)));
  
  	/* try to batch at most 1+MIN_LRU_BATCH+1 entries */
  	if (*first == -1) {
-@@ -3673,17 +3673,17 @@ static void walk_pmd_range_locked(pud_t *pud, unsigned long addr, struct vm_area
+@@ -3810,17 +3810,17 @@ static void walk_pmd_range_locked(pud_t *pud, unsigned long addr, struct vm_area
  		/* don't round down the first address */
  		addr = i ? (*first & PMD_MASK) + i * PMD_SIZE : *first;
  
@@ -2441,7 +2442,7 @@ index 3a770e87ba53..f884ec22293e 100644
  		if (pfn == -1)
  			goto next;
  
-@@ -3701,7 +3701,7 @@ static void walk_pmd_range_locked(pud_t *pud, unsigned long addr, struct vm_area
+@@ -3838,7 +3838,7 @@ static void walk_pmd_range_locked(pud_t *pud, unsigned long addr, struct vm_area
  			dirty = false;
  		}
  
@@ -2450,7 +2451,7 @@ index 3a770e87ba53..f884ec22293e 100644
  			dirty = true;
  
  		walk->mm_stats[MM_LEAF_YOUNG]++;
-@@ -3730,7 +3730,7 @@ static void walk_pmd_range(pud_t *pud, unsigned long start, unsigned long end,
+@@ -3867,7 +3867,7 @@ static void walk_pmd_range(pud_t *pud, unsigned long start, unsigned long end,
  	struct lru_gen_mm_walk *walk = args->private;
  	struct lru_gen_mm_state *mm_state = get_mm_state(walk->lruvec);
  
@@ -2459,7 +2460,7 @@ index 3a770e87ba53..f884ec22293e 100644
  
  	/*
  	 * Finish an entire PMD in two passes: the first only reaches to PTE
-@@ -3799,7 +3799,7 @@ static int walk_pud_range(p4d_t *p4d, unsigned long start, unsigned long end,
+@@ -3936,7 +3936,7 @@ static int walk_pud_range(p4d_t *p4d, unsigned long start, unsigned long end,
  	unsigned long next;
  	struct lru_gen_mm_walk *walk = args->private;
  

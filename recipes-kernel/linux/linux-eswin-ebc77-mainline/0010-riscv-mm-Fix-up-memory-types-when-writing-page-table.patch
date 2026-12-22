@@ -56,21 +56,21 @@ Signed-off-by: Samuel Holland <samuel.holland@sifive.com>
 
 Upstream-Status: Submitted [https://lore.kernel.org/all/20251113014656.2605447-1-samuel.holland@sifive.com]
 ---
- arch/riscv/include/asm/errata_list.h |  45 -------
+ arch/riscv/include/asm/errata_list.h |  45 ---------
  arch/riscv/include/asm/pgtable-32.h  |   3 +
- arch/riscv/include/asm/pgtable-64.h  | 171 ++++++++++++++++++++++-----
- arch/riscv/include/asm/pgtable.h     |  45 +++----
+ arch/riscv/include/asm/pgtable-64.h  | 171 ++++++++++++++++++++++++++++-------
+ arch/riscv/include/asm/pgtable.h     |  45 ++++-----
  arch/riscv/mm/pgtable.c              |  14 +--
- arch/riscv/mm/ptdump.c               |  12 +-
+ arch/riscv/mm/ptdump.c               |  12 +--
  6 files changed, 172 insertions(+), 118 deletions(-)
 
 diff --git a/arch/riscv/include/asm/errata_list.h b/arch/riscv/include/asm/errata_list.h
-index 6694b5ccdcf8..fa03021b7074 100644
+index 6fdb445c0f45..d4d05b5eba2f 100644
 --- a/arch/riscv/include/asm/errata_list.h
 +++ b/arch/riscv/include/asm/errata_list.h
-@@ -53,51 +53,6 @@ asm(ALTERNATIVE(	\
- 	: /* no inputs */	\
- 	: "memory")
+@@ -90,51 +90,6 @@ asm volatile(ALTERNATIVE(									\
+ 	__asm__ __volatile__ ("wfi")
+ #endif
  
 -/*
 - * _val is marked as "will be overwritten", so need to set it to 0
@@ -135,7 +135,7 @@ index 7533763f7925..c1f3769c5e57 100644
  static inline bool pgtable_l5_enabled(void) { return false; }
  
 diff --git a/arch/riscv/include/asm/pgtable-64.h b/arch/riscv/include/asm/pgtable-64.h
-index be8002addd1e..c06bca52bc7b 100644
+index 216e1a366cc8..489779414dd2 100644
 --- a/arch/riscv/include/asm/pgtable-64.h
 +++ b/arch/riscv/include/asm/pgtable-64.h
 @@ -8,7 +8,7 @@
@@ -147,7 +147,7 @@ index be8002addd1e..c06bca52bc7b 100644
  
  extern bool _pgtable_l4_enabled;
  extern bool _pgtable_l5_enabled;
-@@ -121,6 +121,8 @@ enum napot_cont_order {
+@@ -145,6 +145,8 @@ enum napot_cont_order {
  #define HUGE_MAX_HSTATE		2
  #endif
  
@@ -156,7 +156,7 @@ index be8002addd1e..c06bca52bc7b 100644
  /*
   * [62:61] Svpbmt Memory Type definitions:
   *
-@@ -129,53 +131,152 @@ enum napot_cont_order {
+@@ -153,53 +155,152 @@ enum napot_cont_order {
   *  10 - IO     Non-cacheable, non-idempotent, strongly-ordered I/O memory
   *  11 - Rsvd   Reserved for future standard use
   */
@@ -261,7 +261,7 @@ index be8002addd1e..c06bca52bc7b 100644
 +			  : "+r" (_val) :: "t0", "t1")
 +
 +#define ptep_get ptep_get
-+static inline pte_t ptep_get(pte_t *ptep)
++static inline pte_t ptep_get(const pte_t *ptep)
  {
 -	u64 val;
 +	pte_t pte = READ_ONCE(*ptep);
@@ -275,7 +275,7 @@ index be8002addd1e..c06bca52bc7b 100644
  
 -static inline u64 riscv_page_nocache(void)
 +#define pmdp_get pmdp_get
-+static inline pmd_t pmdp_get(pmd_t *pmdp)
++static inline pmd_t pmdp_get(const pmd_t *pmdp)
  {
 -	u64 val;
 +	pmd_t pmd = READ_ONCE(*pmdp);
@@ -289,7 +289,7 @@ index be8002addd1e..c06bca52bc7b 100644
  
 -static inline u64 riscv_page_io(void)
 +#define pudp_get pudp_get
-+static inline pud_t pudp_get(pud_t *pudp)
++static inline pud_t pudp_get(const pud_t *pudp)
  {
 -	u64 val;
 +	pud_t pud = READ_ONCE(*pudp);
@@ -305,7 +305,7 @@ index be8002addd1e..c06bca52bc7b 100644
 -#define _PAGE_IO		riscv_page_io()
 -#define _PAGE_MTMASK		riscv_page_mtmask()
 +#define p4dp_get p4dp_get
-+static inline p4d_t p4dp_get(p4d_t *p4dp)
++static inline p4d_t p4dp_get(const p4d_t *p4dp)
 +{
 +	p4d_t p4d = READ_ONCE(*p4dp);
 +
@@ -315,7 +315,7 @@ index be8002addd1e..c06bca52bc7b 100644
 +}
 +
 +#define pgdp_get pgdp_get
-+static inline pgd_t pgdp_get(pgd_t *pgdp)
++static inline pgd_t pgdp_get(const pgd_t *pgdp)
 +{
 +	pgd_t pgd = READ_ONCE(*pgdp);
 +
@@ -332,7 +332,7 @@ index be8002addd1e..c06bca52bc7b 100644
  
  static inline int pud_present(pud_t pud)
  {
-@@ -205,6 +306,7 @@ static inline int pud_user(pud_t pud)
+@@ -229,6 +330,7 @@ static inline int pud_user(pud_t pud)
  
  static inline void set_pud(pud_t *pudp, pud_t pud)
  {
@@ -340,7 +340,7 @@ index be8002addd1e..c06bca52bc7b 100644
  	WRITE_ONCE(*pudp, pud);
  }
  
-@@ -255,11 +357,7 @@ static inline bool mm_pud_folded(struct mm_struct *mm)
+@@ -279,11 +381,7 @@ static inline bool mm_pud_folded(struct mm_struct *mm)
  
  static inline pmd_t pfn_pmd(unsigned long pfn, pgprot_t prot)
  {
@@ -353,25 +353,20 @@ index be8002addd1e..c06bca52bc7b 100644
  }
  
  static inline unsigned long _pmd_pfn(pmd_t pmd)
-@@ -267,6 +365,9 @@ static inline unsigned long _pmd_pfn(pmd_t pmd)
+@@ -291,8 +389,12 @@ static inline unsigned long _pmd_pfn(pmd_t pmd)
  	return __page_val_to_pfn(pmd_val(pmd));
  }
  
 +#define pmd_offset_lockless(pudp, pud, address) \
 +	(pud_pgtable(pud) + pmd_index(address))
 +
- #define pmd_ERROR(e) \
- 	pr_err("%s:%d: bad pmd %016lx.\n", __FILE__, __LINE__, pmd_val(e))
- 
-@@ -278,6 +379,7 @@ static inline unsigned long _pmd_pfn(pmd_t pmd)
- 
  static inline void set_p4d(p4d_t *p4dp, p4d_t p4d)
  {
 +	ALT_FIXUP_MT(p4d);
  	WRITE_ONCE(*p4dp, p4d);
  }
  
-@@ -337,11 +439,15 @@ static inline struct page *p4d_page(p4d_t p4d)
+@@ -352,11 +454,15 @@ static inline struct page *p4d_page(p4d_t p4d)
  
  #define pud_index(addr) (((addr) >> PUD_SHIFT) & (PTRS_PER_PUD - 1))
  
@@ -388,7 +383,7 @@ index be8002addd1e..c06bca52bc7b 100644
  	WRITE_ONCE(*pgdp, pgd);
  }
  
-@@ -392,8 +498,11 @@ static inline struct page *pgd_page(pgd_t pgd)
+@@ -407,8 +513,11 @@ static inline struct page *pgd_page(pgd_t pgd)
  
  #define p4d_index(addr) (((addr) >> P4D_SHIFT) & (PTRS_PER_P4D - 1))
  
@@ -402,10 +397,10 @@ index be8002addd1e..c06bca52bc7b 100644
  #ifdef CONFIG_TRANSPARENT_HUGEPAGE
  static inline pte_t pmd_pte(pmd_t pmd);
 diff --git a/arch/riscv/include/asm/pgtable.h b/arch/riscv/include/asm/pgtable.h
-index 0cd712f77129..2b3a9f4d24de 100644
+index 168b2ff9d5ca..720490ea4611 100644
 --- a/arch/riscv/include/asm/pgtable.h
 +++ b/arch/riscv/include/asm/pgtable.h
-@@ -245,6 +245,7 @@ static inline bool pmd_leaf(pmd_t pmd)
+@@ -246,6 +246,7 @@ static inline bool pmd_leaf(pmd_t pmd)
  
  static inline void set_pmd(pmd_t *pmdp, pmd_t pmd)
  {
@@ -413,7 +408,7 @@ index 0cd712f77129..2b3a9f4d24de 100644
  	WRITE_ONCE(*pmdp, pmd);
  }
  
-@@ -255,11 +256,7 @@ static inline void pmd_clear(pmd_t *pmdp)
+@@ -256,11 +257,7 @@ static inline void pmd_clear(pmd_t *pmdp)
  
  static inline pgd_t pfn_pgd(unsigned long pfn, pgprot_t prot)
  {
@@ -426,7 +421,7 @@ index 0cd712f77129..2b3a9f4d24de 100644
  }
  
  static inline unsigned long _pgd_pfn(pgd_t pgd)
-@@ -335,11 +332,7 @@ static inline unsigned long pte_pfn(pte_t pte)
+@@ -336,11 +333,7 @@ static inline unsigned long pte_pfn(pte_t pte)
  /* Constructs a page table entry */
  static inline pte_t pfn_pte(unsigned long pfn, pgprot_t prot)
  {
@@ -439,7 +434,7 @@ index 0cd712f77129..2b3a9f4d24de 100644
  }
  
  #define pte_pgprot pte_pgprot
-@@ -555,11 +548,7 @@ static inline int pmd_protnone(pmd_t pmd)
+@@ -556,11 +549,7 @@ static inline int pmd_protnone(pmd_t pmd)
  /* Modify page protection bits */
  static inline pte_t pte_modify(pte_t pte, pgprot_t newprot)
  {
@@ -451,8 +446,8 @@ index 0cd712f77129..2b3a9f4d24de 100644
 +	return __pte((pte_val(pte) & _PAGE_CHG_MASK) | pgprot_val(newprot));
  }
  
- #define pgd_ERROR(e) \
-@@ -625,9 +614,10 @@ static inline int pte_same(pte_t pte_a, pte_t pte_b)
+ /* Commit new configuration to MMU hardware */
+@@ -622,9 +611,10 @@ static inline int pte_same(pte_t pte_a, pte_t pte_b)
   * a page table are directly modified.  Thus, the following hook is
   * made available.
   */
@@ -465,7 +460,7 @@ index 0cd712f77129..2b3a9f4d24de 100644
  }
  
  void flush_icache_pte(struct mm_struct *mm, pte_t pte);
-@@ -682,6 +672,7 @@ static inline pte_t ptep_get_and_clear(struct mm_struct *mm,
+@@ -679,6 +669,7 @@ static inline pte_t ptep_get_and_clear(struct mm_struct *mm,
  	set_pte(ptep, __pte(0));
  #endif
  
@@ -473,7 +468,7 @@ index 0cd712f77129..2b3a9f4d24de 100644
  	page_table_check_pte_clear(mm, address, pte);
  
  	return pte;
-@@ -1048,6 +1039,7 @@ static inline pmd_t pmdp_huge_get_and_clear(struct mm_struct *mm,
+@@ -1045,6 +1036,7 @@ static inline pmd_t pmdp_huge_get_and_clear(struct mm_struct *mm,
  	pmd_clear(pmdp);
  #endif
  
@@ -481,7 +476,7 @@ index 0cd712f77129..2b3a9f4d24de 100644
  	page_table_check_pmd_clear(mm, address, pmd);
  
  	return pmd;
-@@ -1065,7 +1057,10 @@ static inline pmd_t pmdp_establish(struct vm_area_struct *vma,
+@@ -1062,7 +1054,10 @@ static inline pmd_t pmdp_establish(struct vm_area_struct *vma,
  				unsigned long address, pmd_t *pmdp, pmd_t pmd)
  {
  	page_table_check_pmd_set(vma->vm_mm, address, pmdp, pmd);
@@ -493,7 +488,7 @@ index 0cd712f77129..2b3a9f4d24de 100644
  }
  
  #define pmdp_collapse_flush pmdp_collapse_flush
-@@ -1134,14 +1129,9 @@ static inline bool pudp_test_and_clear_young(struct vm_area_struct *vma,
+@@ -1131,14 +1126,9 @@ static inline bool pudp_test_and_clear_young(struct vm_area_struct *vma,
  static inline pud_t pudp_huge_get_and_clear(struct mm_struct *mm,
  					    unsigned long address,  pud_t *pudp)
  {
@@ -510,7 +505,7 @@ index 0cd712f77129..2b3a9f4d24de 100644
  	page_table_check_pud_clear(mm, address, pud);
  
  	return pud;
-@@ -1164,7 +1154,10 @@ static inline pud_t pudp_establish(struct vm_area_struct *vma,
+@@ -1161,7 +1151,10 @@ static inline pud_t pudp_establish(struct vm_area_struct *vma,
  				   unsigned long address, pud_t *pudp, pud_t pud)
  {
  	page_table_check_pud_set(vma->vm_mm, address, pudp, pud);

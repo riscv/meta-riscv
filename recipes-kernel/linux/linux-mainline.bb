@@ -9,9 +9,9 @@ FILESEXTRAPATHS:prepend:milkv-duo-common := "${THISDIR}/linux-milkv-duo:"
 FILESEXTRAPATHS:prepend:milkv-pioneer := "${THISDIR}/linux-mainline-milkv-pioneer:"
 
 KERNEL_VERSION_SANITY_SKIP = "1"
-LINUX_VERSION                       ?= "7.3.9"
-BRANCH                              ?= "linux-7.3.y"
-SRCREV                              ?= "d88db0afbbce4f1e9d73fcd16ec4ed872b6a5bc5"
+LINUX_VERSION                       ?= "7.4"
+BRANCH                              ?= "linux-7.4.y"
+SRCREV                              ?= "87b69755cfd30f028f8f8822a7f1ea88036f7d88"
 
 # --- DEPENDS ---
 DEPENDS:append:k1                    = " u-boot-tools-native"
@@ -32,19 +32,11 @@ SRC_URI:append:k1 = " \
 "
 
 SRC_URI:append:k3 = " \
-        file://0002-riscv-dts-spacemit-k3-add-USB3-B-and-C-controllers-f.patch \
-        file://0003-riscv-dts-spacemit-k3-add-rfkill-node-for-Bluetooth-.patch \
-        file://0004-riscv-dts-spacemit-k3-add-rfkill-node-for-WLAN-on-th.patch \
         file://0013-riscv-dts-spacemit-k3-Add-UFS-support.patch \
         file://0014-scsi-ufs-spacemit-dt-bindings-Add-UFS-controller-for.patch \
         file://0015-scsi-ufs-spacemit-k3-Add-UFS-Host-Controller-driver.patch \
         file://0016-scsi-ufs-spacemit-k3-change-to-FASTAUTO-before-FAST.patch \
         file://0017-thermal-spacemit-add-K3-temperature-sensor-driver.patch \
-        file://0018-dt-bindings-hwmon-Move-LM63-family-to-a-dedicated-bi.patch \
-        file://0019-dt-bindings-hwmon-Add-Sensylink-CTF2301.patch \
-        file://0020-hwmon-lm63-Add-Sensylink-CTF2301-support.patch \
-        file://0021-riscv-dts-spacemit-Add-K3-I2C6-pinctrl-state.patch \
-        file://0022-riscv-dts-spacemit-Add-CTF2301-on-K3-CoM260.patch \
         file://0023-riscv-dts-spacemit-k3-add-temperature-sensor-node.patch \
         file://0024-riscv-dts-spacemit-k3-com260-ifx-add-fan-control.patch \
         file://k3.cfg \
@@ -99,8 +91,6 @@ SRC_URI:append:eswin-ebc77-mainline = " \
 
 SRC_URI:append:milkv-duo-common = " \
         file://0001-sophgo-add-cv1800-rtcsys-reset-handler.patch \
-        file://0003-riscv-dts-sophgo-cv1800b-milkv-duo-drop-reserved-mem.patch \
-        file://0004-riscv-dts-sophgo-sg2002-milkv-duo256m-drop-reserved-mem.patch \
         file://milkv-duo_defconfig \
         ${@bb.utils.contains('DISTRO_FEATURES', 'systemd', '', 'file://no-cgroups.cfg', d)} \
 "

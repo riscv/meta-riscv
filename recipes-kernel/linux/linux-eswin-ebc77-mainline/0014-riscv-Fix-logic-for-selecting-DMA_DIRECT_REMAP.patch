@@ -18,19 +18,19 @@ Upstream-Status: Submitted [https://lore.kernel.org/all/20251113014656.2605447-1
  2 files changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/arch/riscv/Kconfig b/arch/riscv/Kconfig
-index 5874ca30f4f6..b27d7fee1342 100644
+index d2db8f40c616..85701e08286f 100644
 --- a/arch/riscv/Kconfig
 +++ b/arch/riscv/Kconfig
-@@ -618,6 +618,7 @@ config RISCV_ISA_SVPBMT
+@@ -628,6 +628,7 @@ config RISCV_ISA_SVPBMT
+ 	bool "Svpbmt extension support for supervisor mode page-based memory types"
  	depends on 64BIT && MMU
- 	depends on RISCV_ALTERNATIVE
  	default y
 +	select DMA_DIRECT_REMAP
  	help
  	   Add support for the Svpbmt ISA-extension (Supervisor-mode:
  	   page-based memory types) in the kernel when it is detected at boot.
-@@ -831,7 +832,6 @@ config RISCV_ISA_ZICBOM
- 	depends on RISCV_ALTERNATIVE
+@@ -834,7 +835,6 @@ config RISCV_ISA_ZICBOM
+ 	depends on MMU
  	default y
  	select RISCV_DMA_NONCOHERENT
 -	select DMA_DIRECT_REMAP
@@ -38,10 +38,10 @@ index 5874ca30f4f6..b27d7fee1342 100644
  	   Add support for the Zicbom extension (Cache Block Management
  	   Operations) and enable its use in the kernel when it is detected
 diff --git a/arch/riscv/Kconfig.errata b/arch/riscv/Kconfig.errata
-index 622ade116a2d..b055d1dc8558 100644
+index 4f77b3c6d7fd..16db3f9d0050 100644
 --- a/arch/riscv/Kconfig.errata
 +++ b/arch/riscv/Kconfig.errata
-@@ -123,6 +123,7 @@ config ERRATA_THEAD
+@@ -133,6 +133,7 @@ config ERRATA_THEAD
  config ERRATA_THEAD_MAE
  	bool "Apply T-Head's memory attribute extension (XTheadMae) errata"
  	depends on ERRATA_THEAD && 64BIT && MMU
@@ -49,7 +49,7 @@ index 622ade116a2d..b055d1dc8558 100644
  	select RISCV_ALTERNATIVE_EARLY
  	default y
  	help
-@@ -134,7 +135,6 @@ config ERRATA_THEAD_MAE
+@@ -144,7 +145,6 @@ config ERRATA_THEAD_MAE
  config ERRATA_THEAD_CMO
  	bool "Apply T-Head cache management errata"
  	depends on ERRATA_THEAD && MMU

@@ -26,10 +26,10 @@ Upstream-Status: Submitted [https://lore.kernel.org/all/20251113014656.2605447-1
  5 files changed, 14 insertions(+), 2 deletions(-)
 
 diff --git a/kernel/events/core.c b/kernel/events/core.c
-index c4217c996f5a..1bc605a17699 100644
+index 466f76ba50a3..2e931a577fed 100644
 --- a/kernel/events/core.c
 +++ b/kernel/events/core.c
-@@ -8570,6 +8570,8 @@ static u64 perf_get_pgtable_size(struct mm_struct *mm, unsigned long addr)
+@@ -8739,6 +8739,8 @@ static u64 perf_get_pgtable_size(struct mm_struct *mm, unsigned long addr)
  	if (pmd_leaf(pmd))
  		return pmd_leaf_size(pmd);
  
@@ -39,11 +39,11 @@ index c4217c996f5a..1bc605a17699 100644
  	if (!ptep)
  		goto again;
 diff --git a/mm/gup.c b/mm/gup.c
-index c7f3f708d19d..b449dbd55182 100644
+index a538a6d4fa94..666ffd18892e 100644
 --- a/mm/gup.c
 +++ b/mm/gup.c
-@@ -2833,7 +2833,10 @@ static int gup_fast_pte_range(pmd_t pmd, pmd_t *pmdp, unsigned long addr,
- 	int ret = 0;
+@@ -2863,7 +2863,10 @@ static unsigned long gup_fast_pte_range(pmd_t pmd, pmd_t *pmdp,
+ 	unsigned long nr_pages = 0;
  	pte_t *ptep, *ptem;
  
 +	/* transform pmd as if &pmd pointed to a hardware page table */
@@ -54,10 +54,10 @@ index c7f3f708d19d..b449dbd55182 100644
  		return 0;
  	do {
 diff --git a/mm/khugepaged.c b/mm/khugepaged.c
-index e7e2589fd623..6f174a363ee6 100644
+index a6d1cc4ef2bd..05c2bfe304ae 100644
 --- a/mm/khugepaged.c
 +++ b/mm/khugepaged.c
-@@ -2147,7 +2147,7 @@ static void retract_page_tables(struct address_space *mapping, pgoff_t pgoff)
+@@ -2133,7 +2133,7 @@ static void retract_page_tables(struct address_space *mapping, pgoff_t pgoff)
  		struct mmu_notifier_range range;
  		struct mm_struct *mm;
  		unsigned long addr;
@@ -66,7 +66,7 @@ index e7e2589fd623..6f174a363ee6 100644
  		spinlock_t *pml;
  		spinlock_t *ptl;
  		bool success = false;
-@@ -2187,7 +2187,9 @@ static void retract_page_tables(struct address_space *mapping, pgoff_t pgoff)
+@@ -2173,7 +2173,9 @@ static void retract_page_tables(struct address_space *mapping, pgoff_t pgoff)
  		 */
  		if (check_pmd_state(pmd) != SCAN_SUCCEED)
  			goto drop_pml;
@@ -78,13 +78,13 @@ index e7e2589fd623..6f174a363ee6 100644
  			spin_lock_nested(ptl, SINGLE_DEPTH_NESTING);
  
 diff --git a/mm/page_table_check.c b/mm/page_table_check.c
-index 0917f6f72df1..f303c0d36ac5 100644
+index 3aa6c47a0a16..2ae909e34b96 100644
 --- a/mm/page_table_check.c
 +++ b/mm/page_table_check.c
 @@ -279,7 +279,10 @@ void __page_table_check_pte_clear_range(struct mm_struct *mm,
  		return;
  
- 	if (!pmd_bad(pmd) && !pmd_leaf(pmd)) {
+ 	if (!pmd_none(pmd) && !pmd_bad(pmd) && !pmd_leaf(pmd)) {
 +		/* transform pmd as if &pmd pointed to a hardware page table */
 +		set_pmd(&pmd, pmd);
  		pte_t *ptep = pte_offset_map(&pmd, addr);
@@ -93,10 +93,10 @@ index 0917f6f72df1..f303c0d36ac5 100644
  
  		if (WARN_ON(!ptep))
 diff --git a/mm/pgtable-generic.c b/mm/pgtable-generic.c
-index 14784d8a28a3..32ada4235dde 100644
+index 07d574130c7c..8506a349a2ae 100644
 --- a/mm/pgtable-generic.c
 +++ b/mm/pgtable-generic.c
-@@ -303,6 +303,8 @@ pte_t *__pte_offset_map(pmd_t *pmd, unsigned long addr, pmd_t *pmdvalp)
+@@ -315,6 +315,8 @@ pte_t *__pte_offset_map(pmd_t *pmd, unsigned long addr, pmd_t *pmdvalp)
  		pmd_clear_bad(pmd);
  		goto nomap;
  	}
