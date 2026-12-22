@@ -1,6 +1,9 @@
 name: Build BSPs
 
 on:
+  schedule:
+    # after prune-yocto-cache
+    - cron: '0 1 * * *'
   workflow_dispatch:
     inputs:
       machines:
